@@ -55,8 +55,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- API 28 及以下 DownloadManager 写公共 Downloads 目录需要；API 29+ 走 MediaStore 无需 -->
-    <uses-permission
-        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
-        android:maxSdkVersion="28" />
+    <!-- ★11-22 SAF 目录选择：声明存储权限让系统自动把本应用加入「所有文件访问权限」列表
+        （Android 13 起 maxSdkVersion=28 会彻底不声明 → 用户找不到权限列表、选目录被系统拒绝=添加目录失败）
+       本地扫描只读，声明仅为系统识别用途 -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
 </manifest>
