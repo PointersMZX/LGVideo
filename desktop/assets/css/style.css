@@ -2128,6 +2128,9 @@ input[type="color"] {
 
 /* ★11-22 会话卡（切出后主界面不「几乎空白」）：垂直留白居中，不贴控制行 */
 .platform-android #android-session-card {
+    /* ★11-22 修：platform-android-only 通配规则是 inline-flex !important，把会话卡三个
+       分层 div 全挤成一行横排（label 竖排/标题/foot 挤爆）；block 恢复分层 */
+    display: block !important;
     margin: 14vh auto 0;
     max-width: 480px;
     padding: 18px 22px;
