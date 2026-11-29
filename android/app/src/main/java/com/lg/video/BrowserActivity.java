@@ -200,7 +200,8 @@ public class BrowserActivity extends Activity {
 
         final LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        chipParams.setMargins(dp(3), 0, dp(3), 0);
+        // ★11-29 地址栏被挤成窄条修复：压缩按钮 padding/间距/字号，把宽度还给地址栏
+        chipParams.setMargins(dp(2), 0, dp(2), 0);
 
         mkBtn(bar, "←", v -> { if (activeWebView != null && activeWebView.canGoBack()) activeWebView.goBack(); }, chipParams);
         mkBtn(bar, "→", v -> { if (activeWebView != null && activeWebView.canGoForward()) activeWebView.goForward(); }, chipParams);
@@ -214,7 +215,7 @@ public class BrowserActivity extends Activity {
         addressBar.setTextColor(0xFFEEEEEE);
         addressBar.setHintTextColor(0xFF777777);
         addressBar.setBackgroundColor(0xFF2a1e3d);
-        addressBar.setPadding(dp(10), dp(6), dp(10), dp(6));
+        addressBar.setPadding(dp(8), dp(6), dp(8), dp(6));
         addressBar.setImeOptions(EditorInfo.IME_ACTION_GO);
         addressBar.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_GO) { go(); return true; }
@@ -249,10 +250,10 @@ public class BrowserActivity extends Activity {
                            LinearLayout.LayoutParams params) {
         final TextView b = new TextView(this);
         b.setText(label);
-        b.setTextSize(label.length() > 1 ? 13f : 16f);
+        b.setTextSize(label.length() > 1 ? 12f : 15f);
         b.setTextColor(0xFFFFFFFF);
         b.setGravity(Gravity.CENTER);
-        b.setPadding(dp(10), dp(6), dp(10), dp(6));
+        b.setPadding(dp(6), dp(5), dp(6), dp(5));
         b.setOnClickListener(onClick);
         bar.addView(b, params);
         return b;
