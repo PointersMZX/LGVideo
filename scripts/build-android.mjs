@@ -71,23 +71,29 @@ if (!existsSync(localProps)) {
   console.log('[build-android] 已生成 local.properties →', sdkDir)
 }
 
-// 5. gradle assembleRelease（本地 gradle 8.13，wrapper 会下 zip 被网络环境拦；
-//    gradle.bat 是 cmd 脚本须经 cmd /c 启动；-I 镜像注入路径必须绝对）
+// 5. gradle assembleRelease ×2（★11-29 双版本线：同一份代码出两个版本号的 APK——
+//    正式 v1.2.0/10200 + 测试 v1.2.0-Alpha.1/10201（给急着体验的用户，后续 Alpha.2/… 递增））
 const gradleBat = process.env.GRADLE_BAT ?? 'D:\\gradle\\gradle-8.13\\bin\\gradle.bat'
 if (!existsSync(gradleBat)) fail(`未找到 gradle.bat：${gradleBat}`)
-console.log(`[build-android] gradle assembleRelease（${gradleBat} + aliyun 镜像）…`)
-execFileSync(`${process.env.SystemRoot ?? 'C:\\Windows'}\\System32\\cmd.exe`,
-  ['/c', gradleBat, 'assembleRelease', '-I', mirrorInit, '--stacktrace'], {
-    cwd: androidDir,
-    env: { ...process.env, JAVA_HOME: javaHome },
-    stdio: 'inherit',
-  })
-
-// 5. 产物 → 仓库根 release/（android 单件；★11-22 用户定案：产物文件名=英文 LGVideo，安装后应用名才是中文「甘露影视」）
+const variants = [
+  { name: '1.2.0', code: '10200', file: 'LGVideo_v1.2.0_android.apk' },
+  { name: '1.2.0-Alpha.1', code: '10201', file: 'LGVideo_v1.2.0-Alpha.1_android.apk' },
+]
 const outputs = join(androidDir, 'app', 'build', 'outputs', 'apk', 'release')
 mkdirSync(outDir, { recursive: true })
-const apk = readdirSync(outputs).filter((f) => f.endsWith('.apk') && !f.endsWith('.idsig'))[0]
-if (!apk) fail(`outputs 目录无 APK：${outputs}`)
-const target = join(outDir, `LGVideo_v${version}_android.apk`)
-cpSync(join(outputs, apk), target)
-console.log('[build-android] 完成 →', target)
+for (const v of variants) {
+  console.log(`[build-android] gradle assembleRelease（${v.name}/${v.code} + aliyun 镜像）…`)
+  execFileSync(`${process.env.SystemRoot ?? 'C:\\Windows'}\\System32\\cmd.exe`,
+    ['/c', gradleBat, 'assembleRelease',
+     `-PappVersionName=${v.name}`, `-PappVersionCode=${v.code}`,
+     '-I', mirrorInit, '--stacktrace'], {
+      cwd: androidDir,
+      env: { ...process.env, JAVA_HOME: javaHome },
+      stdio: 'inherit',
+    })
+  const apk = readdirSync(outputs).filter((f) => f.endsWith('.apk') && !f.endsWith('.idsig'))[0]
+  if (!apk) fail(`outputs 目录无 APK：${outputs}`)
+  const target = join(outDir, v.file)
+  cpSync(join(outputs, apk), target)
+  console.log('[build-android] 完成 →', target)
+}

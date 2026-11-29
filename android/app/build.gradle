@@ -7,8 +7,9 @@ android {
         applicationId "com.lg.video"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 10200
-        versionName "1.2.0"
+        // ★11-29 双版本线：正式 1.2.0/10200、测试 1.2.0-Alpha.N/10201+N（build-android.mjs 传参）
+        versionCode project.findProperty('appVersionCode') ? project.property('appVersionCode').toInteger() : 10200
+        versionName project.findProperty('appVersionName') ?: "1.2.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

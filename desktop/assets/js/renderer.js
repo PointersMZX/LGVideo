@@ -8,6 +8,7 @@ window.XVApp = {
 const IS_ANDROID = document.documentElement.classList.contains('platform-android');
 
 // 导航数据源：桌面侧栏与 Android 底栏同源（对齐 Pointers-BOX 平台分流）
+// ★11-29 Android Alpha 线：完整删除「本地」「我的影视」两页（底栏只留 解析&浏览器/设置）
 const NAV_ITEMS = [
   {
     page: 'browser', label: '解析&浏览器',
@@ -27,10 +28,14 @@ const NAV_ITEMS = [
   },
 ];
 
+// Android Alpha 线底栏子集（本地/我的影视已完整删除）
+const NAV_ITEMS_ANDROID = NAV_ITEMS.filter((item) => item.page === 'browser' || item.page === 'settings');
+
 document.addEventListener('DOMContentLoaded', async () => {
 
   const $ = (id) => document.getElementById(id);
-  const PAGES = ['browser', 'local', 'library', 'settings'];
+  // Android Alpha 线：页面只有 解析&浏览器/设置（本地/我的影视隐藏且不可达）
+  const PAGES = IS_ANDROID ? ['browser', 'settings'] : ['browser', 'local', 'library', 'settings'];
 
   // ---------- 页面切换 ----------
   function switchPage(page) {
@@ -68,7 +73,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const nav = $('bottomnav');
     nav.hidden = false;
     nav.innerHTML = `
-      <span id="bn-indicator"></span>` + NAV_ITEMS.map((item) => `
+      <span id="bn-indicator"></span>` + (IS_ANDROID ? NAV_ITEMS_ANDROID : NAV_ITEMS).map((item) => `
       <button class="bn-item" data-page="${item.page}">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${item.svg}</svg>
@@ -176,8 +181,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   window.XVSettings.init(s);      // 用户卡片/关于/主题/列表/浏览器/播放器/更新/开发者
   window.BrowserX.init(s);        // 解析&浏览器页（首标签 = 起始页）
-  window.XVLocal.init(s);         // 本地页
-  window.XVLibrary.init();        // 我的影视页
+  if (!IS_ANDROID) {
+    window.XVLocal.init(s);         // 本地页（Android Alpha 线已删除，不初始化）
+    window.XVLibrary.init();        // 我的影视页（同上）
+  }
 
   // ---------- 全站液态玻璃折射（三目标；参数随主题刷新） ----------
   function applyGlass() {

@@ -2036,25 +2036,49 @@ input[type="color"] {
     padding: 10px 12px 6px;
 }
 
+/* ★11-29 Android Alpha 线：本地/我的影视两页完整删除（底栏只剩 解析&浏览器/设置） */
+.platform-android #page-local,
+.platform-android #page-library {
+    display: none !important;
+}
+
 /* ★11-22 顶行修复：右侧按钮组（打开浏览器/切换模式）不再绝对定位盖住下拉行，
    回归文档流放第二行右对齐；按钮文字一律 nowrap（此前「解析」竖排 3 行、「打开浏览器」折 2 行） */
+/* ★11-29 顶行三行布局：平台选择/解析路线/解析按钮各占一行（用户拍板，不再挤一行），
+   打开浏览器+切换模式与解析按钮同行右端 */
 .platform-android .parse-controls {
+    display: contents;
+}
+.platform-android .parse-bar {
     display: flex;
-    width: 100%;
+    flex-wrap: wrap;
     gap: 8px;
+    align-items: center;
 }
-
-.platform-android .parse-controls .parse-select {
-    flex: 1;
+.platform-android .parse-bar .parse-select {
+    flex: 1 1 58%;
+    height: 44px;
     min-width: 0;
+}
+.platform-android #parse-button {
+    order: 5;
+    flex: 1 1 100%;
+    height: 48px;
+}
+.platform-android #android-browser-open {
+    order: 3;
+    flex: 0 0 auto;
     height: 44px;
+    white-space: nowrap;
+}
+.platform-android .quick-mode-toggle,
+.platform-android .compact-action-button {
+    order: 4;
+    min-height: 44px;
+    min-width: 44px;
 }
 
-.platform-android #parse-button {
-    flex-shrink: 0;
-    height: 44px;
-    min-width: 96px;
-}
+
 
 .platform-android .navsite-controls {
     width: 100%;
@@ -2066,20 +2090,7 @@ input[type="color"] {
 }
 
 .platform-android .parse-bar-right {
-    position: static;
-    margin: 0;
-    width: 100%;
-    justify-content: flex-end;
-}
-
-.platform-android .parse-bar-right .action-button,
-.platform-android .parse-bar-right .compact-action-button {
-    white-space: nowrap;
-}
-
-.platform-android #android-browser-open {
-    height: 44px;
-    white-space: nowrap;
+    display: contents;
 }
 
 .platform-android #parse-button .button-text {
