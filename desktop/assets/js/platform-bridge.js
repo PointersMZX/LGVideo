@@ -65,6 +65,8 @@
     openBrowser: (opts) => call('openBrowser', opts),
     // 浏览器会话快照（主界面会话卡；桌面端无原生浏览器 → 恒空态）
     getBrowserSession: () => call('getBrowserSession').catch(() => null),
+    // ★11-30 M3E：页面内切主题时即时同步系统状态栏/导航栏（桌面 preload 无此方法）
+    syncSystemBars: (theme) => call('syncSystemBars', { theme }),
 
     // --- 双渠道更新（Android：检查提示 + 外部浏览器拉 APK）---
     checkForUpdates: () => call('checkForUpdates'),

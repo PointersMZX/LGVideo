@@ -1,66 +1,52 @@
 /* 第三方导航模式站点皮肤（纯黑底 + 绿字）— 功能配色，随 #drama-theme link 在 body.drama-mode 时启用。
-   :root 覆盖 UI 色板；webview 侧的 --av-* 变量由 renderer 按模式注入（同色系）。 */
+   ★11-30 M3E 换代：色彩改写为 M3 角色映射（body.drama-mode 特异性 0-2-0 高于 themes.js
+   注入的 :root(0-1-0)，可稳定覆盖）；液态玻璃变量/舞台光/流动光斑已随玻璃退役删除。 */
 @font-face {
     font-family: 'HarmonyOS Sans SC';
     src: url('../fonts/HarmonyOS_SansSC_Medium.ttf') format('truetype');
 }
 
 :root {
-    --primary-bg: #000000; /* Black background */
-    --secondary-bg: #1a1a1a;
-    --sidebar-bg: #101010;
-    --accent-color: #333333;
-    --highlight-color: #C0FAA0; /* New accent color */
+    --primary-bg: #000000;
+    --secondary-bg: #121212;
+    --sidebar-bg: #0b0b0b;
+    --accent-color: #242424;
+    --highlight-color: #C0FAA0;
     --gold-color: #C0FAA0;
-    --text-color: #dcdce4;
-    --text-secondary-color: #a0a0b8;
+    --text-color: #f2f2f2;
+    --text-secondary-color: #a0a0a8;
     --font-family: 'HarmonyOS Sans SC', sans-serif;
-    --border-radius: 8px;
+    --border-radius: 12px;
+    /* M3 角色映射（黑绿功能色板） */
+    --surface: #000000;
+    --surface-low: #0b0b0b;
+    --surface-c: #121212;
+    --surface-high: #1a1a1a;
+    --surface-highest: #242424;
+    --on-surface: #f2f2f2;
+    --on-surface-variant: #a0a0a8;
+    --outline-variant: rgba(192, 250, 160, 0.14);
+    --primary: #C0FAA0;
+    --on-primary: #000000;
+    --primary-container: rgba(192, 250, 160, 0.14);
+    --on-primary-container: #C0FAA0;
+    --secondary-container: #242424;
+    --on-secondary-container: #e8e8e8;
+    --error: #ffb4ab;
+    --on-error: #5c1109;
+    --lgv-accent: #C0FAA0;
+    --lgv-accent-soft: rgba(192, 250, 160, 0.35);
+    --lgv-accent-dim: rgba(192, 250, 160, 0.14);
+    --scrim: rgba(0, 0, 0, 0.5);
+    --elev-1: 0 1px 3px rgba(0, 0, 0, 0.45);
+    --elev-2: 0 4px 14px rgba(0, 0, 0, 0.5);
+    --elev-3: 0 14px 36px rgba(0, 0, 0, 0.55);
+    --state-hover: rgba(255, 255, 255, 0.08);
+    --inverse-surface: #e8e8e8;
+    --inverse-on-surface: #141414;
 }
 
-body.drama-mode .logo {
-    color: var(--highlight-color);
-}
-
-body.drama-mode .action-button {
-    background: var(--highlight-color);
-    color: #000; /* Black text for better contrast */
-}
-
-body.drama-mode .action-button:hover {
-    background: #a9e08a;
-    box-shadow: 0 0 15px rgba(192, 250, 160, 0.4);
-}
-
-body.drama-mode #go-button:hover {
-    background: var(--highlight-color);
-    color: #000;
-}
-
-body.drama-mode .nav-button:hover {
-    color: var(--highlight-color);
-}
-
-body.drama-mode .window-control-button#close-button:hover {
-    background: var(--highlight-color);
-    color: #000;
-}
-
-body.drama-mode #youku-custom-page .icon-container {
-    color: var(--highlight-color);
-    filter: drop-shadow(0 0 15px var(--highlight-color));
-}
-
-body.drama-mode #youku-custom-page input[type="text"]:focus {
-    border-color: var(--highlight-color);
-    box-shadow: 0 0 20px rgba(192, 250, 160, 0.4);
-}
-
-body.drama-mode #youku-custom-page .usage-tips li::before {
-    color: var(--highlight-color);
-}
-
-/* Transition effect */
+/* Transition effect（模式切换平滑过渡） */
 .shell,
 .pages {
     transition: background-color 0.5s ease;
@@ -81,37 +67,54 @@ body.drama-mode #youku-custom-page .usage-tips li::before {
     transition: all 0.3s ease;
 }
 
-/* ═══ v1.2.0 液态玻璃适配（黑绿体系） ═══
-   body.drama-mode 特异性(0-1-1) 高于 themes.js 注入的 :root(0-1-0)，可稳定覆盖。 */
-body.drama-mode {
-    --glass-tint-rgb: 0, 0, 0;
-    --glass-border-c: rgba(192, 250, 160, 0.14);
-    --glass-rim: rgba(192, 250, 160, 0.16);
-    --glass-rim-b: rgba(192, 250, 160, 0.06);
-    --glass-shadow-c: rgba(0, 0, 0, 0.5);
-    --glass-sheen-a: 0.07;
-    --glass-glow-c: rgba(192, 250, 160, 0.1);
-    --color-glass-edge: rgba(192, 250, 160, 0.55);
-    --color-glass-base: rgba(10, 10, 10, 0.5);
-    --color-glass-tint: rgba(80, 160, 90, 0.25);
-    /* 黑绿舞台光（替代紫金遗留，玻璃折射的景深来源） */
-    --stage-background: radial-gradient(1100px 700px at 18% -10%, rgba(60, 140, 70, 0.28), transparent 62%), radial-gradient(900px 600px at 88% 110%, rgba(192, 250, 160, 0.08), transparent 55%), radial-gradient(700px 500px at 55% 50%, rgba(20, 60, 30, 0.3), transparent 70%);
-    --bg-blob-1: rgba(80, 200, 100, 0.14);
-    --bg-blob-2: rgba(192, 250, 160, 0.08);
-    --bg-blob-3: rgba(40, 90, 50, 0.2);
-    --bg-flow-conic: conic-gradient(from 0deg at 50% 50%, rgba(80, 200, 100, 0.08), rgba(40, 90, 50, 0.06), rgba(80, 200, 100, 0.08));
+/* drama 模式差异件：绿色强调（功能色板，非主题强调色） */
+body.drama-mode .logo {
+    color: var(--highlight-color);
 }
 
-/* 导航网页模式 webview 吃资源：关掉流动层，保留静态绿光（§6.2 性能分档） */
-body.drama-mode .bg-stage .bg-conic,
-body.drama-mode .bg-stage .bg-blob {
-    display: none;
+body.drama-mode .action-button {
+    background: var(--highlight-color);
+    color: #000;
 }
 
-/* 导航活动项：drama 下跟随黑绿体系（原紫色光晕作废） */
+body.drama-mode .action-button:hover {
+    background: #a9e08a;
+    filter: none;
+}
+
+body.drama-mode #go-button:hover {
+    background: var(--highlight-color);
+    color: #000;
+    filter: none;
+}
+
+body.drama-mode .nav-button:hover {
+    color: var(--highlight-color);
+}
+
+body.drama-mode .window-control-button#close-button:hover {
+    background: var(--highlight-color);
+    color: #000;
+}
+
+body.drama-mode #youku-custom-page .icon-container {
+    color: var(--highlight-color);
+}
+
+body.drama-mode #youku-custom-page input[type="text"]:focus {
+    border-color: var(--highlight-color);
+}
+
+body.drama-mode #youku-custom-page .usage-tips li::before {
+    color: var(--highlight-color);
+}
+
+/* 导航活动项：drama 下选中胶囊走绿调 tonal 面 */
 body.drama-mode .nav-item.active {
-    background: linear-gradient(135deg, rgba(192, 250, 160, 0.12), rgba(192, 250, 160, 0.05));
-    box-shadow:
-        inset 0 1px 0 rgba(192, 250, 160, 0.14),
-        0 0 18px rgba(192, 250, 160, 0.12);
+    background: rgba(192, 250, 160, 0.12);
+    color: var(--highlight-color);
+}
+
+body.drama-mode .nav-item.active svg {
+    color: var(--highlight-color);
 }

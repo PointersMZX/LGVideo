@@ -1,7 +1,8 @@
-// themes.js — LG Video 主题系统 v2（对齐 Pointers-BOX v2.6.0 形态）
-// light/dark 双主题（旧键迁移）+ 用户自定义强调色（强调色通用、键位选中零色）
-// + 液态玻璃零染色材质链（--lgv-* 变量 + flatMaterial 退化链，组件不感知开关）
+// themes.js — LG Video 主题系统 v3（Material 3 Expressive token 体系）
+// 纯黑/纯白基底（★11-22 用户定案：深色=#000、浅色=#fff，紫色只出现在可自定义强调色）
+// + M3 色彩角色（surfaceContainer 分层 / primary 容器色由强调色运行时衍生）
 // 持久化：settings.json 的 theme / themeAccent（localStorage 同步快取防闪变）
+// ★11-30 M3E 换代：液态玻璃材质链整体退役（glass-svg/liquid-glass.css/流动光斑已删）
 ;(function initThemes() {
 
   const DEFAULT_ACCENT = '#8b30d6';
@@ -13,6 +14,20 @@
     if (isNaN(n)) return `rgba(0,0,0,${alpha})`;
     return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
   };
+
+  // RGB 线性混色（t = b 的占比）：容器色/容器 on 色由强调色衍生用
+  const mix = (hexA, hexB, t) => {
+    const pa = hexToRgb(hexA), pb = hexToRgb(hexB);
+    const ch = (i) => Math.round(pa[i] + (pb[i] - pa[i]) * t);
+    return `rgb(${ch(0)}, ${ch(1)}, ${ch(2)})`;
+  };
+  function hexToRgb(hex) {
+    let h = String(hex || '').trim().replace('#', '');
+    if (h.length === 3) h = h.split('').map(c => c + c).join('');
+    const n = parseInt(h, 16);
+    if (isNaN(n)) return [0, 0, 0];
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
 
   // 旧主题键 → 新双主题（对齐 Pointers-BOX migrateThemeKey 语义）
   function migrateThemeKey(raw) {
@@ -30,72 +45,60 @@
     return '#' + h;
   }
 
-  // ---------- 材质档位（Pointers-BOX buildTheme SURFACES 数值 + LGVideo 流动背景） ----------
-  // ★11-22 用户定案：深色=纯黑、浅色=纯白（基底零紫调，紫色只出现在强调色且可自定义）；
-  // 流动光斑去紫改中性白光斑（保留流动质感、不染色），舞台光取消。
+  // ---------- M3 色彩角色表（纯黑白基底；容器色 = 强调色衍生 + 中性灰分层） ----------
+  // ★11-22 用户定案：深色=纯黑、浅色=纯白，基底零紫调。
   const SURFACES = {
     dark: {
-      appBg: '#000000',
-      secondaryBg: '#101010',
-      sidebarBg: '#0a0a0a',
-      textPrimary: '#f5f5f5',
-      textMuted: '#9a9a9a',
-      // 磨砂三件套
-      blur: 24, saturate: 150, brightness: 1.12,
-      sidebarBlur: 30, sidebarSaturate: 165,
-      bottomnavBlur: 32, bottomnavSaturate: 175,
-      // 棱线 / 内泛光 / 光泽 / 投影 / 噪点（零染色：hi/lo 恒 transparent）
-      edge: 'rgba(255, 255, 255, 0.14)',
-      border: 'rgba(255, 255, 255, 0.18)',
-      rimTop: 'rgba(255, 255, 255, 0.34)',
-      rimBottom: 'rgba(255, 255, 255, 0.10)',
-      innerGlow: 'rgba(255, 255, 255, 0.05)',
-      sheenColor: 'rgba(255, 255, 255, 0.12)',
-      shadow: '0 10px 34px rgba(0, 0, 0, 0.50)',
-      grainOpacity: 0.06,
-      navActive: 'rgba(255, 255, 255, 0.10)',
-      navActiveRing: 'rgba(255, 255, 255, 0.22)',
-      navColor: 'rgba(245, 245, 245, 0.45)',
-      navColorHover: 'rgba(245, 245, 245, 0.85)',
-      overlay: 'rgba(0, 0, 0, 0.45)',
-      // 流动背景（中性白光斑，去紫；质感保留、零染色）
-      flow: {
-        '--flow-speed': '1',
-        '--bg-blob-1': 'rgba(255, 255, 255, 0.06)',
-        '--bg-blob-2': 'rgba(255, 255, 255, 0.10)',
-        '--bg-blob-3': 'rgba(255, 255, 255, 0.05)',
-        '--bg-flow-conic': 'conic-gradient(from 0deg at 50% 50%, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.04))',
-      },
+      surface: '#000000',
+      surfaceLow: '#0b0b0b',
+      surfaceC: '#121212',
+      surfaceHigh: '#1a1a1a',
+      surfaceHighest: '#242424',
+      onSurface: '#f2f2f2',
+      onSurfaceVariant: '#9a9a9a',
+      outline: '#8a8a8a',
+      outlineVariant: 'rgba(255, 255, 255, 0.14)',
+      secondaryContainer: '#2e2e2e',
+      onSecondaryContainer: '#e8e8e8',
+      error: '#ffb4ab',
+      onError: '#5c1109',
+      inverseSurface: '#e8e8e8',
+      inverseOnSurface: '#141414',
+      scrim: 'rgba(0, 0, 0, 0.50)',
+      navIdle: 'rgba(242, 242, 242, 0.55)',
+      navHover: 'rgba(242, 242, 242, 0.92)',
+      stateHover: 'rgba(255, 255, 255, 0.08)',
+      statePress: 'rgba(255, 255, 255, 0.14)',
+      elev1: '0 1px 3px rgba(0, 0, 0, 0.45)',
+      elev2: '0 4px 14px rgba(0, 0, 0, 0.50)',
+      elev3: '0 14px 36px rgba(0, 0, 0, 0.55)',
+      containerBase: '#1a1a1a', // primaryContainer 调和基底（深色取 high 容器）
     },
     light: {
-      appBg: '#ffffff',
-      secondaryBg: '#ffffff',
-      sidebarBg: '#ffffff',
-      textPrimary: '#111111',
-      textMuted: '#6f6f6f',
-      blur: 22, saturate: 140, brightness: 0.94,
-      sidebarBlur: 28, sidebarSaturate: 150,
-      bottomnavBlur: 30, bottomnavSaturate: 160,
-      edge: 'rgba(15, 23, 42, 0.14)',
-      border: 'rgba(15, 23, 42, 0.16)',
-      rimTop: 'rgba(255, 255, 255, 0.95)',
-      rimBottom: 'rgba(15, 23, 42, 0.12)',
-      innerGlow: 'rgba(255, 255, 255, 0.30)',
-      sheenColor: 'rgba(255, 255, 255, 0.50)',
-      shadow: '0 10px 34px rgba(15, 23, 42, 0.14)',
-      grainOpacity: 0.05,
-      navActive: 'rgba(255, 255, 255, 0.70)',
-      navActiveRing: 'rgba(15, 23, 42, 0.10)',
-      navColor: 'rgba(33, 33, 33, 0.55)',
-      navColorHover: 'rgba(33, 33, 33, 0.95)',
-      overlay: 'rgba(15, 23, 42, 0.30)',
-      flow: {
-        '--flow-speed': '1',
-        '--bg-blob-1': 'rgba(0, 0, 0, 0.03)',
-        '--bg-blob-2': 'rgba(0, 0, 0, 0.025)',
-        '--bg-blob-3': 'rgba(0, 0, 0, 0.02)',
-        '--bg-flow-conic': 'conic-gradient(from 0deg at 50% 50%, rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.015), rgba(0, 0, 0, 0.02))',
-      },
+      surface: '#ffffff',
+      surfaceLow: '#f6f6f6',
+      surfaceC: '#efefef',
+      surfaceHigh: '#e6e6e6',
+      surfaceHighest: '#dcdcdc',
+      onSurface: '#141414',
+      onSurfaceVariant: '#6f6f6f',
+      outline: '#7a7a7a',
+      outlineVariant: 'rgba(0, 0, 0, 0.14)',
+      secondaryContainer: '#d9d9d9',
+      onSecondaryContainer: '#1d1d1d',
+      error: '#b3261e',
+      onError: '#ffffff',
+      inverseSurface: '#1d1d1d',
+      inverseOnSurface: '#f0f0f0',
+      scrim: 'rgba(0, 0, 0, 0.35)',
+      navIdle: 'rgba(20, 20, 20, 0.60)',
+      navHover: 'rgba(20, 20, 20, 0.95)',
+      stateHover: 'rgba(0, 0, 0, 0.06)',
+      statePress: 'rgba(0, 0, 0, 0.12)',
+      elev1: '0 1px 3px rgba(0, 0, 0, 0.10)',
+      elev2: '0 4px 14px rgba(0, 0, 0, 0.12)',
+      elev3: '0 14px 36px rgba(0, 0, 0, 0.16)',
+      containerBase: '#ffffff',
     },
   };
 
@@ -121,61 +124,57 @@
     const v = [];
     const put = (k, val) => v.push(`${k}:${val};`);
 
-    // 基底（沿用 style.css 现有消费点变量名）
-    put('--primary-bg', t.appBg);
-    put('--secondary-bg', t.secondaryBg);
-    put('--sidebar-bg', t.sidebarBg);
-    // 强调色通用（用户自定义；主按钮/进度/焦点环/底栏指示条消费）
+    // M3 色彩角色（style.css 消费的唯一来源）
+    put('--surface', t.surface);
+    put('--surface-low', t.surfaceLow);
+    put('--surface-c', t.surfaceC);
+    put('--surface-high', t.surfaceHigh);
+    put('--surface-highest', t.surfaceHighest);
+    put('--on-surface', t.onSurface);
+    put('--on-surface-variant', t.onSurfaceVariant);
+    put('--outline', t.outline);
+    put('--outline-variant', t.outlineVariant);
+    put('--secondary-container', t.secondaryContainer);
+    put('--on-secondary-container', t.onSecondaryContainer);
+    put('--error', t.error);
+    put('--on-error', t.onError);
+    put('--inverse-surface', t.inverseSurface);
+    put('--inverse-on-surface', t.inverseOnSurface);
+    put('--scrim', t.scrim);
+    put('--nav-idle', t.navIdle);
+    put('--nav-hover', t.navHover);
+    put('--state-hover', t.stateHover);
+    put('--state-press', t.statePress);
+    put('--elev-1', t.elev1);
+    put('--elev-2', t.elev2);
+    put('--elev-3', t.elev3);
+
+    // primary 链（强调色 = 用户自定义；容器色运行时衍生）
+    put('--primary', a);
+    put('--on-primary', '#ffffff');
+    put('--primary-container', mix(a, t.containerBase, isDark ? 0.30 : 0.16));
+    put('--on-primary-container', isDark ? mix(a, '#ffffff', 0.45) : mix(a, '#000000', 0.45));
+    put('--accent-soft', hexToRgba(a, 0.35));
+    put('--lgv-accent-soft', hexToRgba(a, 0.35));
+    put('--accent-dim', hexToRgba(a, 0.14));
+    put('--lgv-accent-dim', hexToRgba(a, 0.14));
+
+    // 旧变量名兼容层（settings.js/browser.js 少量引用 + 主题预览 tile）
+    put('--primary-bg', t.surface);
+    put('--secondary-bg', t.surfaceC);
+    put('--accent-color', t.surfaceHigh);
     put('--highlight-color', a);
     put('--gold-color', a);
     put('--lgv-accent', a);
-    put('--lgv-accent-soft', hexToRgba(a, 0.35));
-    // 面板底色（accent-color 在 LGVideo 语义=面板实底，深浅各一档；★11-22 去紫改中性）
-    put('--accent-color', isDark ? '#141414' : '#f2f2f2');
-    put('--text-color', t.textPrimary);
-    put('--text-secondary-color', t.textMuted);
-    // 玻璃恒开（双主题各自磨砂标定）
-    put('--liquid-glass', 'true');
-    put('--color-glass-tint', 'transparent');
-    put('--color-glass-edge', 'transparent');
-    put('--color-glass-base', 'transparent');
-    put('--color-content-background', isDark ? 'rgba(0, 0, 0, 0.55)' : 'rgba(255, 255, 255, 0.55)');
-    // 导航
-    put('--nav-color', t.navColor);
-    put('--nav-color-hover', t.navColorHover);
-    put('--nav-hover-bg', isDark ? 'rgba(255, 255, 255, 0.035)' : 'rgba(0, 0, 0, 0.05)');
-    put('--lgv-nav-active', t.navActive);
-    put('--lgv-nav-active-ring', t.navActiveRing);
-    put('--lgv-overlay', t.overlay);
-    // 玻璃材质链（零染色：blur/saturate/brightness 三件套 + 棱线/泛光/光泽/投影）
-    put('--glass-blur', t.blur + 'px');
-    put('--glass-alpha', '0.42');
-    put('--glass-tint-rgb', isDark ? '0, 0, 0' : '255, 255, 255');
-    put('--glass-border-c', t.border);
-    put('--glass-rim', t.rimTop);
-    put('--glass-rim-b', t.rimBottom);
-    put('--glass-shadow-c', t.shadow.replace(/^[^ ]+ /, ''));
-    put('--glass-sheen-a', isDark ? '0.10' : '0.16');
-    put('--glass-glow-c', 'transparent');
-    put('--lgv-g-backdrop', `blur(${t.blur}px) saturate(${t.saturate}%) brightness(${t.brightness})`);
-    put('--lgv-sb-backdrop', `blur(${t.sidebarBlur}px) saturate(${t.sidebarSaturate}%) brightness(1)`);
-    put('--lgv-bn-backdrop', `blur(${t.bottomnavBlur}px) saturate(${t.bottomnavSaturate}%) brightness(1)`);
-    put('--lgv-edge', t.edge);
-    put('--lgv-g-border', t.border);
-    put('--lgv-g-rim-top', t.rimTop);
-    put('--lgv-g-rim-bottom', t.rimBottom);
-    put('--lgv-g-inner-glow', t.innerGlow);
-    put('--lgv-g-shadow', t.shadow);
-    put('--lgv-sheen-color', t.sheenColor);
-    put('--lgv-grain-opacity', String(t.grainOpacity));
-    put('--lgv-modal-backdrop', `blur(40px) saturate(160%)${isDark ? '' : ' brightness(1.06)'}`);
-    // 流动背景（中性白光斑保留质感）；★11-22 舞台光取消（去紫，深色=纯黑、浅色=纯白）
-    put('--stage-background', 'none');
-    for (const [k, val] of Object.entries(t.flow)) put(k, val);
+    put('--accent-dim', hexToRgba(a, 0.14));
+    put('--lgv-accent-dim', hexToRgba(a, 0.14));
+    put('--text-color', t.onSurface);
+    put('--text-secondary-color', t.onSurfaceVariant);
+    put('--snackbar-bg', t.inverseSurface);
+    put('--snackbar-fg', t.inverseOnSurface);
 
     setThemeVars(`:root{${v.join('')}}`);
     document.documentElement.dataset.theme = state.theme;
-    document.documentElement.style.setProperty('--tile-glass', 'rgba(255,255,255,0.28)');
   }
 
   // 同步快取（settings 加载前防闪变；桌面 dev 刷新/Android 冷启各一次）
@@ -212,6 +211,10 @@
       const a = normalizeAccent(accent || state.accent);
       writeCache(t, a);
       applyTheme(t, a);
+      // ★11-30 M3E：Android 页面内切主题即时同步系统状态栏/导航栏（桌面 preload 无此方法）
+      if (window.voidAPI && typeof window.voidAPI.syncSystemBars === 'function') {
+        window.voidAPI.syncSystemBars(t).catch(() => {});
+      }
       return window.voidAPI.setSettings({ theme: t, themeAccent: a });
     },
     setAccent(accent) {

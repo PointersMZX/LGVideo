@@ -5,7 +5,10 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
 import android.content.Intent;
+import android.animation.ValueAnimator;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -36,10 +39,14 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.core.view.WindowCompat;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Android 原生内嵌浏览器（解析模式核心）：对应桌面 webview 标签多标签页。
@@ -85,6 +92,16 @@ public class BrowserActivity extends Activity {
     private LinearLayout contentColumn;
     private boolean webViewFullscreen;
 
+    // ── M3E（★11-30 UI 换代）：主题 token 与主题相关控件引用（applyChromeTheme 统一换肤） ──
+    private Ui ui = null;
+    private GradientDrawable addrBg;
+    private int addrStroke;
+    private LinearLayout toolbarBar;
+    private TextView parseBtn;
+    private TextView exitBtn;
+    private final List<TextView> iconBtns = new ArrayList<>();
+    private ValueAnimator addrStrokeAnim;
+
     /** HTML5 Fullscreen API 桥接：网页播放器「全屏」按钮走 div 级 requestFullscreen，
      *  WebView 默认不响应（<video> 原生全屏才会进 onShowCustomView）——hook 后转原生全屏横屏。 */
     private static final String FS_HOOK_JS =
@@ -100,8 +117,10 @@ public class BrowserActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         session = BrowserSession.get();
-        buildUi();
+        // ★11-30 M3E：主题/强调色先于 buildUi 解析（payload 随行传递），界面按主题一次成型
+        if (ui == null) ui = Ui.dark(this, Ui.ACCENT_DEFAULT);
         applyPayload(getIntent());
+        buildUi();
         if (session.tabs.isEmpty()) {
             final String first = firstUrl();
             session.tabs.add(new BrowserSession.Tab(first, hostOf(first)));
@@ -154,6 +173,13 @@ public class BrowserActivity extends Activity {
             final String av = p.optString("apiValue", "");
             if (!av.isEmpty()) apiValue = av;
             else if (apiList.length() > 0) apiValue = apiList.getJSONObject(0).optString("value", "");
+            // ★11-30 M3E 主题联动：主界面 theme/accent 随 payload 传入（themes.js → openBrowser）
+            final String th = p.optString("theme", "dark");
+            final int acc = Ui.parseAccent(p.optString("accent", ""));
+            final Ui next = "light".equals(th) ? Ui.light(this, acc) : Ui.dark(this, acc);
+            final boolean changed = ui == null || next.light != ui.light || next.primary != ui.primary;
+            ui = next;
+            if (changed && contentColumn != null) applyChromeTheme();
         } catch (Exception ignored) {
         }
     }
@@ -170,18 +196,19 @@ public class BrowserActivity extends Activity {
     }
 
     private void buildUi() {
+        if (ui == null) ui = Ui.dark(this, Ui.ACCENT_DEFAULT);
         root = new FrameLayout(this);
-        root.setBackgroundColor(0xFF000000);
+        root.setBackgroundColor(ui.surface);
 
         final LinearLayout column = contentColumn = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
         root.addView(column, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // 标签条
+        // 标签条（M3E：surfaceLow 面）
         tabScroll = new HorizontalScrollView(this);
         tabScroll.setHorizontalScrollBarEnabled(false);
-        tabScroll.setBackgroundColor(0xFF160d24);
+        tabScroll.setBackgroundColor(ui.surfaceLow);
         tabStrip = new LinearLayout(this);
         tabStrip.setOrientation(LinearLayout.HORIZONTAL);
         tabStrip.setGravity(Gravity.CENTER_VERTICAL);
@@ -191,32 +218,38 @@ public class BrowserActivity extends Activity {
         column.addView(tabScroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
 
-        // 工具栏
-        final LinearLayout bar = new LinearLayout(this);
+        // 工具栏（M3E：surfaceLow 面）
+        final LinearLayout bar = toolbarBar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(dp(6), dp(4), dp(6), dp(4));
-        bar.setBackgroundColor(0xFF1a1226);
+        bar.setPadding(dp(6), dp(6), dp(6), dp(6));
+        bar.setBackgroundColor(ui.surfaceLow);
 
         final LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         // ★11-29 地址栏被挤成窄条修复：压缩按钮 padding/间距/字号，把宽度还给地址栏
         chipParams.setMargins(dp(2), 0, dp(2), 0);
 
-        mkBtn(bar, "←", v -> { if (activeWebView != null && activeWebView.canGoBack()) activeWebView.goBack(); }, chipParams);
-        mkBtn(bar, "→", v -> { if (activeWebView != null && activeWebView.canGoForward()) activeWebView.goForward(); }, chipParams);
-        mkBtn(bar, "⟳", v -> { if (activeWebView != null) activeWebView.reload(); }, chipParams);
-        mkBtn(bar, "🏠", v -> loadInActive(startUrl), chipParams);
+        iconBtns.clear();
+        iconBtns.add(mkBtn(bar, "←", v -> { if (activeWebView != null && activeWebView.canGoBack()) activeWebView.goBack(); }, chipParams));
+        iconBtns.add(mkBtn(bar, "→", v -> { if (activeWebView != null && activeWebView.canGoForward()) activeWebView.goForward(); }, chipParams));
+        iconBtns.add(mkBtn(bar, "⟳", v -> { if (activeWebView != null) activeWebView.reload(); }, chipParams));
+        iconBtns.add(mkBtn(bar, "🏠", v -> loadInActive(startUrl), chipParams));
         uaBtn = mkBtn(bar, "桌面", v -> toggleUa(), chipParams);
+        iconBtns.add(uaBtn);
 
+        // 地址栏：M3E 全胶囊 filled 件（surfaceHigh 面 + focus 强调描边动画）
         addressBar = new EditText(this);
         addressBar.setSingleLine(true);
         addressBar.setTextSize(13f);
-        addressBar.setTextColor(0xFFEEEEEE);
-        addressBar.setHintTextColor(0xFF777777);
-        addressBar.setBackgroundColor(0xFF2a1e3d);
-        addressBar.setPadding(dp(8), dp(6), dp(8), dp(6));
+        addressBar.setTextColor(ui.onSurface);
+        addressBar.setHintTextColor(ui.onSurfaceVariant);
+        addrBg = ui.pill(ui.surfaceHigh);
+        addrStroke = ui.outlineVariant;
+        addressBar.setBackground(addrBg);
+        addressBar.setPadding(dp(12), dp(8), dp(12), dp(8));
         addressBar.setImeOptions(EditorInfo.IME_ACTION_GO);
+        addressBar.setOnFocusChangeListener((v, hasFocus) -> animateAddrStroke(hasFocus));
         addressBar.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_GO) { go(); return true; }
             return false;
@@ -225,38 +258,120 @@ public class BrowserActivity extends Activity {
         addrParams.setMargins(dp(6), 0, dp(6), 0);
         bar.addView(addressBar, addrParams);
 
-        mkBtn(bar, "解析", v -> triggerParse(), chipParams);
+        // 解析 = primary 填充胶囊（M3E：关键动作走强调色）；切出 = tonal
+        parseBtn = mkBtn(bar, "解析", v -> triggerParse(), chipParams, STYLE_PRIMARY);
         // 切出：临时离开回主界面（BrowserSession 保留标签与页内状态，主界面「打开浏览器」恢复）
-        mkBtn(bar, "切出", v -> finish(), chipParams);
+        exitBtn = mkBtn(bar, "切出", v -> finish(), chipParams, STYLE_TONAL);
         column.addView(bar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        // 进度发丝线
+        // 进度线（M3E：强调色染色的水平细条）
         progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        progressBar.getProgressDrawable().setColorFilter(0xFFe8c98a, android.graphics.PorterDuff.Mode.SRC_IN);
+        progressBar.getProgressDrawable().setColorFilter(ui.primary, android.graphics.PorterDuff.Mode.SRC_IN);
         progressBar.setMax(100);
         column.addView(progressBar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(2)));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(3)));
 
         // WebView 容器
         stack = new FrameLayout(this);
         column.addView(stack, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
+        applyStatusBar();
         setContentView(root);
     }
 
+    private static final int STYLE_ICON = 0;
+    private static final int STYLE_PRIMARY = 1;
+    private static final int STYLE_TONAL = 2;
+
     private TextView mkBtn(LinearLayout bar, String label, View.OnClickListener onClick,
                            LinearLayout.LayoutParams params) {
+        return mkBtn(bar, label, onClick, params, STYLE_ICON);
+    }
+
+    /** M3E 按钮三态：icon（状态层胶囊）/ primary（强调色填充胶囊）/ tonal（secondaryContainer）
+     *  ★11-30 注意：icon 钮横向 padding 保持 dp(6)——8691501 地址栏窄条修复的压缩值，勿回退 */
+    private TextView mkBtn(LinearLayout bar, String label, View.OnClickListener onClick,
+                           LinearLayout.LayoutParams params, int style) {
         final TextView b = new TextView(this);
         b.setText(label);
         b.setTextSize(label.length() > 1 ? 12f : 15f);
-        b.setTextColor(0xFFFFFFFF);
         b.setGravity(Gravity.CENTER);
-        b.setPadding(dp(6), dp(5), dp(6), dp(5));
-        b.setOnClickListener(onClick);
+        final int padX = style == STYLE_ICON ? 6 : 10;
+        b.setPadding(dp(padX), dp(6), dp(padX), dp(6));
+        if (style == STYLE_PRIMARY) {
+            b.setTextColor(ui.onPrimary);
+            b.setTypeface(null, Typeface.BOLD);
+            b.setBackground(ui.ripplePill(ui.primary, 0x3DFFFFFF));
+        } else if (style == STYLE_TONAL) {
+            b.setTextColor(ui.onSecondaryContainer);
+            b.setBackground(ui.ripplePill(ui.secondaryContainer, ui.statePress));
+        } else {
+            b.setTextColor(ui.onSurface);
+            b.setBackground(ui.ripple(newTransparentDrawable(), ui.statePress));
+        }
+        Ui.bindBounce(b, onClick);
         bar.addView(b, params);
         return b;
+    }
+
+    private android.graphics.drawable.Drawable newTransparentDrawable() {
+        return new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT);
+    }
+
+    /** ★11-30 M3E onNewIntent 换肤：主题/强调色变化时统一重刷铬件颜色 */
+    private void applyChromeTheme() {
+        if (root == null || ui == null) return;
+        root.setBackgroundColor(ui.surface);
+        if (tabScroll != null) tabScroll.setBackgroundColor(ui.surfaceLow);
+        if (toolbarBar != null) toolbarBar.setBackgroundColor(ui.surfaceLow);
+        if (addrBg != null && addressBar != null) {
+            addrBg = ui.pill(ui.surfaceHigh);
+            addrStroke = ui.outlineVariant;
+            addressBar.setBackground(addrBg);
+            addressBar.setTextColor(ui.onSurface);
+            addressBar.setHintTextColor(ui.onSurfaceVariant);
+        }
+        if (parseBtn != null) {
+            parseBtn.setTextColor(ui.onPrimary);
+            parseBtn.setBackground(ui.ripplePill(ui.primary, 0x3DFFFFFF));
+        }
+        if (exitBtn != null) {
+            exitBtn.setTextColor(ui.onSecondaryContainer);
+            exitBtn.setBackground(ui.ripplePill(ui.secondaryContainer, ui.statePress));
+        }
+        for (final TextView b : iconBtns) {
+            b.setTextColor(ui.onSurface);
+            b.setBackground(ui.ripple(newTransparentDrawable(), ui.statePress));
+        }
+        if (progressBar != null) {
+            progressBar.getProgressDrawable().setColorFilter(ui.primary, android.graphics.PorterDuff.Mode.SRC_IN);
+        }
+        applyStatusBar();
+        renderTabs();
+    }
+
+    private void applyStatusBar() {
+        getWindow().setStatusBarColor(ui.surface);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
+                .setAppearanceLightStatusBars(ui.light);
+    }
+
+    /** 地址栏描边动画：focus → 强调色（200ms 颜色过渡，M3 outlined field 语义） */
+    private void animateAddrStroke(boolean focus) {
+        if (addrBg == null) return;
+        final int from = addrStroke;
+        final int to = focus ? ui.primary : ui.outlineVariant;
+        if (addrStrokeAnim != null) addrStrokeAnim.cancel();
+        if (from == to) { addrStroke = to; addrBg.setStroke(dp(1), to); return; }
+        addrStrokeAnim = ValueAnimator.ofArgb(from, to);
+        addrStrokeAnim.setDuration(200);
+        addrStrokeAnim.addUpdateListener(a -> {
+            addrStroke = (int) a.getAnimatedValue();
+            addrBg.setStroke(dp(1), addrStroke);
+        });
+        addrStrokeAnim.start();
     }
 
     // ───────────────────────── 标签 ─────────────────────────
@@ -264,7 +379,7 @@ public class BrowserActivity extends Activity {
     private void renderTabs() {
         tabStrip.removeAllViews();
         final LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(30));
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(32));
         chipParams.setMargins(dp(3), 0, dp(3), 0);
         for (int i = 0; i < session.tabs.size(); i++) {
             final int idx = i;
@@ -272,20 +387,24 @@ public class BrowserActivity extends Activity {
             final LinearLayout chip = new LinearLayout(this);
             chip.setOrientation(LinearLayout.HORIZONTAL);
             chip.setGravity(Gravity.CENTER_VERTICAL);
-            chip.setPadding(dp(10), 0, dp(6), 0);
-            chip.setBackground(roundedBg(idx == session.activeIndex ? 0xFF141414 : 0xFF0F0F0F,
-                    idx == session.activeIndex ? 0xFFe8c98a : 0xFF1E1E1E));
+            chip.setPadding(dp(12), 0, dp(6), 0);
+            // M3E chip：选中=secondaryContainer tonal 面 / 未选中=surfaceHigh+描边（胶囊形）
+            if (idx == session.activeIndex) {
+                chip.setBackground(ui.ripplePill(ui.secondaryContainer, ui.statePress));
+            } else {
+                chip.setBackground(ui.ripplePill(ui.surfaceHigh, ui.outlineVariant, 1, ui.statePress));
+            }
             final TextView title = new TextView(this);
             title.setText(t.title == null || t.title.isEmpty() ? hostOf(t.url) : t.title);
             title.setTextSize(12f);
-            title.setTextColor(0xFFEEEEEE);
+            title.setTextColor(idx == session.activeIndex ? ui.onSecondaryContainer : ui.onSurfaceVariant);
             title.setMaxWidth(dp(110));
             title.setSingleLine(true);
             chip.addView(title);
             final TextView close = new TextView(this);
             close.setText("×");
             close.setTextSize(14f);
-            close.setTextColor(0xFFBBBBBB);
+            close.setTextColor(idx == session.activeIndex ? ui.onSecondaryContainer : ui.onSurfaceVariant);
             close.setPadding(dp(6), 0, dp(2), 0);
             close.setOnClickListener(v -> closeTab(idx));
             chip.addView(close);
@@ -299,25 +418,17 @@ public class BrowserActivity extends Activity {
             tabStrip.addView(chip, chipParams);
         }
         final LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(
-                dp(32), dp(30));
+                dp(32), dp(32));
         addParams.setMargins(dp(3), 0, dp(3), 0);
         final TextView add = new TextView(this);
         add.setText("+");
         add.setTextSize(16f);
-        add.setTextColor(0xFFFFFFFF);
+        add.setTextColor(ui.onSecondaryContainer);
         add.setGravity(Gravity.CENTER);
-        add.setBackground(roundedBg(0xFF0F0F0F, 0xFF1E1E1E));
+        add.setBackground(ui.ripplePill(ui.secondaryContainer, ui.statePress));
         add.setOnClickListener(v -> newTab());
         tabStrip.addView(add, addParams);
         tabScroll.post(() -> tabScroll.smoothScrollTo(Integer.MAX_VALUE, 0));
-    }
-
-    private android.graphics.drawable.Drawable roundedBg(int fill, int stroke) {
-        final android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
-        d.setColor(fill);
-        d.setCornerRadius(dp(14));
-        d.setStroke(dp(1), stroke);
-        return d;
     }
 
     private void newTab() {

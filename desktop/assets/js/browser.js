@@ -287,16 +287,20 @@
   }
 
   // ---------- Android：唤起原生浏览器 ----------
-  // 站点 CSS 串由 JS 组好传入（保持与桌面单一来源）；接口列表随行传递供原生解析按钮使用
+  // 站点 CSS 串由 JS 组好传入（保持与桌面单一来源）；接口列表随行传递供原生解析按钮使用；
+  // ★11-30 M3E：主题/强调色随行传入，原生 BrowserActivity 铬件按主题换肤（Ui.java token）
   function openNativeBrowser(opts) {
     if (!NATIVE_BROWSER) return;
     const css = AV_VARS[opts.mode || mode] + '\n' + VIEW_SCROLLBAR_CSS + '\n' + NUISANCE_CSS;
+    const appearance = window.XVThemes ? window.XVThemes.getState() : { theme: 'dark', accent: '' };
     window.voidAPI.openBrowser(Object.assign({
       mode: mode,
       url: settings.browser.startUrl || 'https://v.qq.com',
       apiList: settings.apiList || [],
       apiValue: (settings.apiList.find(a => a.value === apiSelect.value) || settings.apiList[0] || {}).value || '',
       css: css,
+      theme: appearance.theme,
+      accent: appearance.accent,
     }, opts));
   }
 
@@ -628,9 +632,10 @@
   window.XVPlayerContext = null;
 })()
 
-// 全局 toast（原 renderer.js showToast）
+// 全局 toast（M3 snackbar 形态：inverseSurface 面 + inverseOnSurface 字）
 function showToast(message, type = 'info') {
-  const bgColor = type === 'error' ? '#ff6768' : (type === 'success' ? '#4caf50' : 'var(--accent-color, #141414)');
+  const bgColor = type === 'error' ? 'var(--error, #ffb4ab)' : (type === 'success' ? '#4caf50' : 'var(--snackbar-bg, #1d1d1d)');
+  const fgColor = type === 'error' ? 'var(--on-error, #5c1109)' : (type === 'success' ? '#ffffff' : 'var(--snackbar-fg, #f0f0f0)');
   Toastify({
     text: message,
     duration: 3000,
@@ -640,8 +645,9 @@ function showToast(message, type = 'info') {
     stopOnFocus: true,
     style: {
       background: bgColor,
-      borderRadius: '8px',
-      boxShadow: '0 4px 15px rgba(0,0,0,0.3)',
+      color: fgColor,
+      borderRadius: '16px',
+      boxShadow: 'var(--elev-2, 0 4px 14px rgba(0,0,0,0.3))',
       fontSize: '14px',
       fontWeight: '500'
     }

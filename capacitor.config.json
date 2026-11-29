@@ -2,7 +2,7 @@
   "appId": "com.lg.video",
   "appName": "LG Video",
   "webDir": "android-web",
-  "backgroundColor": "#0d0716",
+  "backgroundColor": "#000000",
   "android": {
     "allowMixedContent": true,
     "webContentsDebuggingEnabled": true

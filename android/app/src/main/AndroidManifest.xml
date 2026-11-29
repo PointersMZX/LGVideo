@@ -27,9 +27,11 @@
 
         </activity>
 
-        <!-- 内嵌浏览器（解析模式）：singleTask 复用不重复压栈；转屏/锁屏不重建 WebView 保登录态与播放进度 -->
+        <!-- 内嵌浏览器（解析模式）：singleTask 复用不重复压栈；转屏/锁屏不重建 WebView 保登录态与播放进度；
+             ★11-30 显式 NoActionBar 主题（此前继承 application 级 DarkActionBar，存在 ActionBar 隐患） -->
         <activity
             android:name=".BrowserActivity"
+            android:theme="@style/AppTheme.NoActionBar"
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:hardwareAccelerated="true"
@@ -38,6 +40,7 @@
         <!-- 独立播放器页：本地视频经 WebViewAssetLoader 域名流式播放；转屏不重建 -->
         <activity
             android:name=".PlayerActivity"
+            android:theme="@style/AppTheme.NoActionBar"
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:hardwareAccelerated="true"

@@ -8,6 +8,8 @@ import android.os.Environment;
 import android.provider.Settings;
 import android.webkit.CookieManager;
 
+import androidx.core.view.WindowCompat;
+
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -335,6 +337,27 @@ public class VoidBridgePlugin extends Plugin {
         try {
             getContext().startActivity(intent);
         } catch (Exception ignored) {}
+        resolveOk(call);
+    }
+
+    /** ★11-30 M3E：页面内切主题时即时同步主界面状态栏/导航栏（浅色=白底黑字） */
+    @PluginMethod
+    public void syncSystemBars(PluginCall call) {
+        // 主题在 data JSON 字符串内（载荷一律 JSON 过桥，见 payload()），不能直接 getString("theme")
+        final JSONObject p = payload(call);
+        final boolean light = "light".equals(p.optString("theme", "dark"));
+        final Activity act = bridge.getActivity();
+        if (act != null) {
+            act.runOnUiThread(() -> {
+                final int barColor = light ? 0xFFFFFFFF : 0xFF000000;
+                act.getWindow().setStatusBarColor(barColor);
+                act.getWindow().setNavigationBarColor(barColor);
+                WindowCompat.getInsetsController(act.getWindow(), act.getWindow().getDecorView())
+                        .setAppearanceLightStatusBars(light);
+                WindowCompat.getInsetsController(act.getWindow(), act.getWindow().getDecorView())
+                        .setAppearanceLightNavigationBars(light);
+            });
+        }
         resolveOk(call);
     }
 

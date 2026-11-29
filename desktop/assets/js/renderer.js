@@ -43,8 +43,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + page));
     document.querySelectorAll('#page-nav .nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === page));
     document.querySelectorAll('#bottomnav .bn-item').forEach(n => n.classList.toggle('active', n.dataset.page === page));
-    // class 切换不触发 MutationObserver：手动重扫让新页玻璃卡被折射层接管
-    if (window.LGVGlass) window.LGVGlass.rescan();
+    playPageEnter(page);
     // 底栏指示条吸附到新页
     if (IS_ANDROID && window.__bnIndicatorSync) window.__bnIndicatorSync(true);
   }
@@ -186,35 +185,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.XVLibrary.init();        // 我的影视页（同上）
   }
 
-  // ---------- 全站液态玻璃折射（三目标；参数随主题刷新） ----------
-  function applyGlass() {
-    const st = window.XVThemes.getState();
-    const dark = st.theme === 'dark';
-    const targets = [];
-    if (!IS_ANDROID) {
-      // 桌面：内容玻璃卡 + 侧栏全开
-      targets.push(
-        { selector: '.glass-card', cssVar: '--lgv-g-backdrop', tail: dark
-            ? { blur: 24, saturate: 150, brightness: 1.12 }
-            : { blur: 22, saturate: 140, brightness: 0.94 } },
-        { selector: '.sidebar', cssVar: '--lgv-sb-backdrop', tail: dark
-            ? { blur: 30, saturate: 165, brightness: 1 }
-            : { blur: 28, saturate: 150, brightness: 1 } },
-      );
-    }
-    // 安卓：只给底栏开折射（★11-22：内容卡折射层×玻璃磨砂×双 webview 把 GPU tile
-    // 内存打超限 → 「切出后几乎空白页」；内容卡回落 CSS 磨砂配方，玻璃质感保留）
-    targets.push(
-      { selector: '.bottom-nav', cssVar: '--lgv-bn-backdrop', refMult: 2.0, tail: dark
-          ? { blur: 32, saturate: 175, brightness: 1.05 }
-          : { blur: 30, saturate: 160, brightness: 1 } },
-    );
-    window.LGVGlass.setSvgGlass(true, { ref: dark ? 1.1 : 1.0, edge: dark ? 1.1 : 1.15 }, targets);
+  // ---------- 页面进场过渡（M3E shared-axis：新页 translate+fade 250ms emphasized） ----------
+  function playPageEnter(page) {
+    const el = $('page-' + page);
+    if (!el) return;
+    el.classList.remove('page-enter');
+    void el.offsetWidth; // 重置动画（同页快速连续切换）
+    el.classList.add('page-enter');
   }
-  applyGlass();
-  // 主题切换时刷新折射档位（themes.js 每次切换都会触发 hydrate → 这里监听 settings 回流）
-  const origApply = window.XVSettings.applySettings;
-  window.XVSettings.applySettings = (s2) => { origApply(s2); applyGlass(); };
 
   // ---------- 更新自动检测（5s；autoCheckUpdate 开关） ----------
   window.XVUpdatePrompt.autoCheck(s);

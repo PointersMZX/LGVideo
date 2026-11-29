@@ -156,8 +156,8 @@
     tiles.innerHTML = '';
     const st = window.XVThemes.getState();
     const previews = [
-      { key: 'dark', name: '深色', bg: 'linear-gradient(150deg, #000000 55%, #8b30d6 55%)' },
-      { key: 'light', name: '浅色', bg: 'linear-gradient(150deg, #ffffff 55%, #8b30d6 55%)' },
+      { key: 'dark', name: '深色', bg: 'linear-gradient(150deg, #000000 55%, var(--primary) 55%)' },
+      { key: 'light', name: '浅色', bg: 'linear-gradient(150deg, #ffffff 55%, var(--primary) 55%)' },
     ];
     for (const p of previews) {
       const wrap = document.createElement('div');
@@ -165,7 +165,6 @@
       const tile = document.createElement('div');
       tile.className = 'tile';
       tile.style.background = p.bg;
-      tile.style.setProperty('--tile-glass', 'rgba(255,255,255,0.28)');
       const name = document.createElement('div');
       name.className = 'tile-name';
       name.textContent = p.name;
@@ -319,7 +318,7 @@
       if (!p) return;
       if (p.type === 'progress') {
         const pct = Math.floor((p.percent || 0) * 100);
-        area.innerHTML = `<div style="background:var(--lgv-accent,var(--highlight-color));color:var(--text-color)">下载进度：${pct}%${p.total ? `（${(p.transferred / 1048576).toFixed(1)} / ${(p.total / 1048576).toFixed(1)} MB）` : ''}</div>`;
+        area.innerHTML = `<div style="background:var(--primary);color:var(--on-primary)">下载进度：${pct}%${p.total ? `（${(p.transferred / 1048576).toFixed(1)} / ${(p.total / 1048576).toFixed(1)} MB）` : ''}</div>`;
       } else if (p.type === 'downloaded') {
         downloaded = true;
         area.innerHTML = `<div style="background:rgba(76,175,80,.18);color:#85c43b">更新已下载。点「重启并安装」。</div>`;
@@ -330,7 +329,7 @@
         if (p.hasUpdate) {
           area.innerHTML = `<div style="background:rgba(139,48,214,.16);color:var(--gold-color)">发现新版本 v${p.latest}（当前 v${p.current}）。</div>`;
         } else {
-          area.innerHTML = `<div style="background:var(--accent-color);color:var(--text-color)">已是最新版本 v${p.current}</div>`;
+          area.innerHTML = `<div style="background:var(--surface-high);color:var(--on-surface)">已是最新版本 v${p.current}</div>`;
         }
       } else if (p.type === 'error') {
         area.innerHTML = `<div style="background:rgba(255,103,104,.15);color:#ff8f8f">更新失败：${p.message}</div>`;

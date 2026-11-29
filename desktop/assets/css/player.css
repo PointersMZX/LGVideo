@@ -1,6 +1,6 @@
-/* ===== LG Video · 播放器（窗口内全屏叠层 / 独立新窗口共用） =====
-   精雕细琢控制条：进度（缓冲段+悬停预览+拖拽）/ 音量 / 倍速 / A-B 循环 / 上下集 /
-   全屏 / 快捷键 / 3s 自动隐藏 / 进度记忆 / 出错态。控制条挂液态玻璃（player 参数）。 */
+/* ===== LG Video · 播放器 M3E（窗口内全屏叠层 / 独立新窗口共用） =====
+   ★11-30 UI 换代：控制条从液态玻璃改 M3E 形态——渐变压暗护视野（视频面必备）+
+   胶囊控制钮 + M3 滑杆把手 + tonal 选中件。播放面恒暗底，文字走白阶。 */
 
 #player-layer,
 #player-window-root {
@@ -48,7 +48,7 @@
     flex: 1;
     font-size: 13px;
     font-weight: 600;
-    color: #f0ecff;
+    color: #f2f2f2;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -89,7 +89,7 @@
     justify-content: center;
     gap: 12px;
     background: rgba(0, 0, 0, 0.85);
-    color: #f0ecff;
+    color: #f2f2f2;
     font-size: 14px;
 }
 
@@ -99,13 +99,13 @@
 
 #player-error .err-title {
     font-size: 16px;
-    font-weight: 700;
-    color: #e8c98a;
+    font-weight: 600;
+    color: #ffb4ab;
 }
 
 #player-error .err-desc {
     font-size: 12.5px;
-    color: #9a8fc0;
+    color: rgba(255, 255, 255, 0.62);
     max-width: 420px;
     text-align: center;
     line-height: 1.7;
@@ -113,21 +113,26 @@
 
 #player-error button {
     margin-top: 6px;
-    padding: 8px 26px;
+    padding: 9px 28px;
     background: #8b30d6;
     color: #fff;
     border: none;
-    border-radius: 8px;
+    border-radius: 999px;
     font-size: 13px;
     cursor: pointer;
     font-family: inherit;
+    transition: filter 0.2s cubic-bezier(0.2, 0, 0, 1), transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 #player-error button:hover {
-    background: #a34ce6;
+    filter: brightness(1.12);
 }
 
-/* 集数面板（我的影视上下文） */
+#player-error button:active {
+    transform: scale(0.95);
+}
+
+/* 集数面板（我的影视上下文）：M3E 色调面深底卡 */
 .player-episodes {
     position: absolute;
     top: 48px;
@@ -135,17 +140,11 @@
     bottom: 76px;
     width: 220px;
     z-index: 6;
-    background:
-        linear-gradient(135deg, rgba(var(--glass-tint-rgb, 0, 0, 0), 0.88) 0%, rgba(var(--glass-tint-rgb, 0, 0, 0), 0.72) 100%);
-    backdrop-filter: blur(18px) saturate(1.45);
-    -webkit-backdrop-filter: blur(18px) saturate(1.45);
-    border: 1px solid var(--glass-border-c, rgba(255, 255, 255, 0.08));
-    box-shadow:
-        inset 0 1px 0 var(--glass-rim, rgba(255, 255, 255, 0.2)),
-        inset 0 -1px 0 var(--glass-rim-b, rgba(255, 255, 255, 0.06)),
-        0 14px 40px var(--glass-shadow-c, rgba(0, 0, 0, 0.4));
-    border-radius: 10px;
-    padding: 10px;
+    background: rgba(18, 18, 18, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    border-radius: 28px;
+    padding: 12px;
     overflow-y: auto;
     opacity: 0;
     pointer-events: none;
@@ -159,7 +158,7 @@
 
 .player-episodes h4 {
     font-size: 12px;
-    color: #9a8fc0;
+    color: rgba(255, 255, 255, 0.6);
     margin-bottom: 8px;
     font-weight: 600;
 }
@@ -168,36 +167,37 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 7px 9px;
-    border-radius: 7px;
+    padding: 8px 12px;
+    border-radius: 999px;
     font-size: 12.5px;
-    color: #f0ecff;
+    color: #f2f2f2;
     cursor: pointer;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    transition: background 0.15s ease;
 }
 
 .pe-item:hover {
-    background: rgba(255, 255, 255, 0.06);
+    background: rgba(255, 255, 255, 0.08);
 }
 
 .pe-item.current {
-    background: rgba(139, 48, 214, 0.25);
-    color: #e8c98a;
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    font-weight: 600;
 }
 
 .pe-item .pe-type {
     font-size: 9.5px;
-    padding: 1px 5px;
-    border-radius: 4px;
-    background: rgba(255, 255, 255, 0.08);
-    color: #9a8fc0;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.6);
     flex-shrink: 0;
 }
 
-/* ===== 控制条（液态玻璃面板：独立窗口形态在此兜底；叠层形态由 liquid-glass.css /
-   WebGL 叠层接管，.liquid-glass-on 时本底被撤） ===== */
+/* ===== 控制条（M3E：底部渐变压暗护视野，胶囊控制钮） ===== */
 #player-controls {
     position: absolute;
     left: 0;
@@ -205,12 +205,7 @@
     bottom: 0;
     z-index: 6;
     padding: 6px 18px 12px;
-    background:
-        linear-gradient(0deg, rgba(var(--glass-tint-rgb, 0, 0, 0), 0.78) 0%, rgba(var(--glass-tint-rgb, 0, 0, 0), 0.28) 70%, transparent 100%),
-        var(--color-glass-base, rgba(0, 0, 0, 0.42));
-    backdrop-filter: blur(20px) saturate(1.4);
-    -webkit-backdrop-filter: blur(20px) saturate(1.4);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    background: linear-gradient(0deg, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.28) 70%, transparent 100%);
     transition: opacity 0.25s ease;
 }
 
@@ -253,6 +248,7 @@
     border-radius: 2px;
 }
 
+/* M3 进度条：单一强调色实条（去渐变） */
 .pc-segment {
     position: absolute;
     left: 0;
@@ -260,39 +256,41 @@
     transform: translateY(-50%);
     height: 4px;
     width: 0;
-    background: linear-gradient(90deg, #8b30d6, #e8c98a);
+    background: var(--primary, #8b30d6);
     border-radius: 2px;
 }
 
+/* M3 滑杆把手：白色圆点（M3E slider handle） */
 .pc-thumb {
     position: absolute;
     top: 50%;
-    width: 12px;
-    height: 12px;
+    width: 14px;
+    height: 14px;
     border-radius: 50%;
-    background: #e8c98a;
-    box-shadow: 0 0 8px rgba(232, 201, 138, 0.6);
+    background: #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
     left: 0;
-    transform: translate(-50%, -50%);
+    transform: translate(-50%, -50%) scale(0.5);
     opacity: 0;
-    transition: opacity 0.15s ease;
+    transition: opacity 0.15s ease, transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .pc-progress:hover .pc-thumb,
 .pc-progress.dragging .pc-thumb {
     opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
 }
 
 .pc-hover-time {
     position: absolute;
     bottom: 16px;
     transform: translateX(-50%);
-    background: rgba(0, 0, 0, 0.92);
-    border: 1px solid rgba(232, 201, 138, 0.3);
-    color: #f0ecff;
+    background: rgba(12, 12, 12, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #f2f2f2;
     font-size: 11px;
-    padding: 2px 8px;
-    border-radius: 5px;
+    padding: 2px 9px;
+    border-radius: 8px;
     opacity: 0;
     pointer-events: none;
     white-space: nowrap;
@@ -302,7 +300,7 @@
     opacity: 1;
 }
 
-/* 控制行 */
+/* 控制行（M3 icon button：全胶囊 + 状态层） */
 .pc-row {
     display: flex;
     align-items: center;
@@ -312,22 +310,26 @@
 .pc-btn {
     min-width: 34px;
     height: 32px;
-    padding: 0 8px;
+    padding: 0 10px;
     border: none;
-    border-radius: 8px;
+    border-radius: 999px;
     background: transparent;
-    color: #f0ecff;
+    color: #f2f2f2;
     font-size: 15px;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: background 0.15s ease;
+    transition: background 0.15s ease, transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1);
     font-family: inherit;
 }
 
 .pc-btn:hover {
     background: rgba(255, 255, 255, 0.1);
+}
+
+.pc-btn:active {
+    transform: scale(0.9);
 }
 
 .pc-btn.big {
@@ -337,14 +339,15 @@
     font-size: 17px;
 }
 
+/* 开关选中件：强调色实底（M3 tonal 语义） */
 .pc-btn.on {
-    background: rgba(139, 48, 214, 0.3);
-    color: #e8c98a;
+    background: var(--primary, #8b30d6);
+    color: #ffffff;
 }
 
 .pc-time {
     font-size: 12px;
-    color: #cfc7e8;
+    color: rgba(255, 255, 255, 0.78);
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.3px;
     margin: 0 4px;
@@ -356,19 +359,19 @@
 
 .pc-select {
     height: 30px;
-    padding: 0 6px;
-    background: rgba(255, 255, 255, 0.06);
+    padding: 0 10px;
+    background: rgba(255, 255, 255, 0.08);
     border: none;
-    border-radius: 7px;
-    color: #f0ecff;
+    border-radius: 999px;
+    color: #f2f2f2;
     font-size: 12px;
     cursor: pointer;
     outline: none;
 }
 
 .pc-select option {
-    background: #101010;
-    color: #f0ecff;
+    background: #121212;
+    color: #f2f2f2;
 }
 
 .pc-vol {
@@ -390,10 +393,10 @@
 
 .pc-volume::-webkit-slider-thumb {
     -webkit-appearance: none;
-    width: 11px;
-    height: 11px;
+    width: 12px;
+    height: 12px;
     border-radius: 50%;
-    background: #e8c98a;
+    background: #ffffff;
     cursor: pointer;
 }
 
@@ -401,5 +404,5 @@
 .pc-btn .ab-tag {
     font-size: 10px;
     margin-left: 3px;
-    color: #e8c98a;
+    color: rgba(255, 255, 255, 0.85);
 }
