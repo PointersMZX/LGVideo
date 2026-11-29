@@ -1,47 +1,68 @@
-# 甘露影视（LG Video）
+<div align="center">
 
-甘露影视（LG Video）是 PointersMZX 出品的 Windows 桌面影视应用，集影视源解析浏览、本地视频播放与精雕播放器于一体。
+<img src="icon/app-256.png" width="120" alt="甘露影视" />
 
-## 功能
+# 甘露影视 · LG Video
 
-- **解析&浏览器**：内置多标签浏览器，顶行解析选项 + 第三方导航站点（默认空白，可自行添加），导航视频源一站直达
-- **本地视频**：扫描本地视频文件成列表，点开即播
-- **我的影视**：自建影视库——创建条目、管理剧集，网络链接与本地文件都能收
-- **精雕播放器**：进度记忆与自动续播、倍速、A-B 循环、上一/下一集、全屏与全套快捷键；页面叠层与独立窗口两种形态
-- **主题**：3 套内置（紫金黑/纯白/纯黑）+ 自定义取色，全界面液态玻璃质感——流动光影背景、磨砂玻璃面板与光泽微交互
-- **更新**：GitHub 官方渠道，应用内检查并安装
-- **托盘**：关窗缩进托盘防误关，菜单直接跳页
+**影视源解析浏览 + 本地影视库 + 精雕播放 —— Windows + Android 双端免费的影视应用**
 
-左侧导航切换页面，快捷键 Ctrl+1~4 直达。
+内置多标签浏览器，影视源站点与解析选项一站直达；本地视频文件扫描成列表、点开即播；自建影视库，网络链接与本地文件都能按剧集收藏；
+进度记忆、倍速、A-B 循环、上下集自动续播；浅色/深色双主题 + 自定义强调色，全界面液态玻璃质感。
+
+</div>
+
+---
+
+> 本仓库为甘露影视的**统一仓库**：`desktop/` 为 Windows 桌面端，`android/` 为 Android 端，最终发布产物统一放在根目录 `release/`（安装目录 / 便携 7z / APK / 签名密钥都在这里）。
+
+## 功能一览
+
+- **解析&浏览器** —— 内置多标签浏览器，顶行解析选项 + 第三方导航站点（默认空白，可自行添加），影视源站点一站直达
+- **本地视频** —— 扫描本地视频文件成列表，点开即播
+- **我的影视** —— 自建影视库：创建条目、管理剧集，网络链接与本地文件都能收
+- **精雕播放器** —— 进度记忆与自动续播、倍速、A-B 循环、上一/下一集、全屏与全套快捷键；页面叠层与独立窗口两种形态
+- **主题外观** —— 浅色/深色双主题 + 用户自定义强调色，全界面零染色液态玻璃质感
+- **更新** —— GitHub 官方渠道，应用内检查并安装；Win7 兼容版自动匹配对应资源
+- **托盘** —— 关窗缩进托盘防误关，托盘菜单直接跳页
+
+左侧导航切换页面，Ctrl+1~4 快捷键直达。
+
+## 目录结构
+
+```
+LGVideo/
+├── desktop/            Windows 桌面端（静态前端 + 桌面壳，含 Win7 兼容打包）
+├── android/            Android 端（Capacitor 壳 + 原生多标签浏览器）
+├── icon/               应用图标资源
+└── release/            最终发布产物（安装目录 / 便携 7z / APK / 签名密钥）
+```
 
 ## 下载与安装
 
-**官网直装（推荐）**：[lgvideo.pointers-box.cc.cd](https://lgvideo.pointers-box.cc.cd) 下载页，提供安装版与便携版。
+**官网直装（推荐）**：[lgvideo.pointers-box.cc.cd](https://lgvideo.pointers-box.cc.cd) 下载页，提供安装版、便携版与 Android APK。
 
-也可以在 GitHub 仓库的 **Releases** 页面下载安装包：
+也可在 [GitHub 仓库 Releases 页面](https://github.com/PointersMZX/LGVideo/releases) 下载（`vX.X.X` 为版本号）：
 
-| 版本 | 系统要求 |
-|---|---|
-| 常规版 | Win10 / Win11（64 位） |
-| Win7 兼容版 | Win7（64 位） |
+| 版本 | 文件 | 系统要求 |
+| --- | --- | --- |
+| 常规版 | `LGVideo_vX.X.X_x64`（安装目录）/ `LGVideo_vX.X.X_x64_Portable.7z`（便携版） | Win10 / Win11（64 位） |
+| Win7 兼容版 | `LGVideo_vX.X.X_win7`（安装目录）/ `LGVideo_vX.X.X_win7_Portable.7z`（便携版） | Win7（64 位） |
+| Android 版 | `LGVideo_vX.X.X_android.apk` | Android 手机 / 平板 |
 
-另有便携版（7z 压缩包）：解压即用，无需安装。
-
-设置、影视库与播放进度自动保存在安装目录旁的 userData 文件夹，搬家时连同该文件夹一起移动即可带走全部数据。
-
-产品总览与平台公告见 [官网主站](https://www.pointers-box.cc.cd)。
+- 便携版（7z）：解压即用，无需安装。
+- 设置、影视库与播放进度自动保存在安装目录旁的 userData 文件夹，搬家时连同该文件夹一起移动即可带走全部数据。
 
 ## 应用内更新
 
 设置 → **更新检查** 检查最新版本（GitHub 渠道），Win7 兼容版会自动下载对应资源。
 
-## 社区与反馈
+## 交流
 
 - 官网：https://lgvideo.pointers-box.cc.cd
 - GitHub：https://github.com/PointersMZX/LGVideo
 
-发现问题或有建议，欢迎在仓库 Issues 中提交。
+发现问题或有建议，欢迎开 [Issue](https://github.com/PointersMZX/LGVideo/issues)。
 
 ## 版权
 
-© 2026 LG Video（PointersMZX）
+Copyright © 2026 LG Video (PointersMZX) All Rights Reserved
