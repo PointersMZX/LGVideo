@@ -82,6 +82,18 @@ public class BrowserActivity extends Activity {
     private View customView;
     private WebChromeClient.CustomViewCallback customViewCallback;
     private FrameLayout fullscreenContainer;
+    private LinearLayout contentColumn;
+    private boolean webViewFullscreen;
+
+    /** HTML5 Fullscreen API 桥接：网页播放器「全屏」按钮走 div 级 requestFullscreen，
+     *  WebView 默认不响应（<video> 原生全屏才会进 onShowCustomView）——hook 后转原生全屏横屏。 */
+    private static final String FS_HOOK_JS =
+            "(function(){if(window.__lgvFs)return;window.__lgvFs=true;" +
+            "var fire=function(el){try{var e=document.createEvent('Event');e.initEvent('fullscreenchange',true,true);(el||document).dispatchEvent(e);}catch(_){}};" +
+            "['requestFullscreen','webkitRequestFullscreen','mozRequestFullScreen','msRequestFullscreen'].forEach(function(m){if(!Element.prototype[m])return;Element.prototype[m]=function(){try{window.LGVSys.enter();}catch(_){ }return window.Promise?Promise.resolve():null;};});" +
+            "if(window.HTMLVideoElement){try{HTMLVideoElement.prototype.webkitEnterFullscreen=function(){try{window.LGVSys.enter();}catch(_){}}}catch(_){}};" +
+            "['exitFullscreen','webkitExitFullscreen','mozCancelFullScreen','msExitFullscreen'].forEach(function(m){if(!document[m])return;document[m]=function(){try{window.LGVSys.exit();}catch(_){ }return window.Promise?Promise.resolve():null;};});" +
+            "})();";
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -161,7 +173,7 @@ public class BrowserActivity extends Activity {
         root = new FrameLayout(this);
         root.setBackgroundColor(0xFF000000);
 
-        final LinearLayout column = new LinearLayout(this);
+        final LinearLayout column = contentColumn = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
         root.addView(column, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -339,6 +351,7 @@ public class BrowserActivity extends Activity {
     /** 挂载当前标签的 WebView（每标签独立实例，切标签重建，登录态由全局 Cookie 保持） */
     @SuppressLint("SetJavaScriptEnabled")
     private void mountTab(int idx, boolean load) {
+        if (webViewFullscreen || customView != null) exitFullscreen();
         final BrowserSession.Tab t = session.tabs.get(idx);
         // 卸载旧 WebView（★11-22 补 destroy：原先只 removeView+onPause，切 tab 一次泄漏
         // 一个整 WebView，内存滚雪球 → 多标签/选目录后系统 OOM 杀进程=用户报「闪退」根因）
@@ -383,6 +396,13 @@ public class BrowserActivity extends Activity {
         s.setSupportMultipleWindows(true);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
         applyUa(s);
+        // ★11-29 全屏桥：网页 Fullscreen API hook → 原生全屏+横屏（见 FS_HOOK_JS）
+        wv.addJavascriptInterface(new Object() {
+            @android.webkit.JavascriptInterface
+            public void enter() { runOnUiThread(() -> enterWebViewFullscreen()); }
+            @android.webkit.JavascriptInterface
+            public void exit() { runOnUiThread(() -> exitFullscreen()); }
+        }, "LGVSys");
         // 桌面 UA 下按视口宽度对齐桌面理想宽度（与桌面 updateZoomFactor w/1400 同思路）
         final int w = getResources().getDisplayMetrics().widthPixels;
         if (desktopUa && w > 0) wv.setInitialScale(Math.max(33, Math.min(100, Math.round(w / 1400f * 100))));
@@ -496,6 +516,7 @@ public class BrowserActivity extends Activity {
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
             injectCss(view);
+            view.evaluateJavascript(FS_HOOK_JS, null);
         }
 
         @Override
@@ -611,7 +632,7 @@ public class BrowserActivity extends Activity {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             root.addView(fullscreenContainer, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            root.setVisibility(View.GONE);
+            contentColumn.setVisibility(View.GONE);
             getWindow().getDecorView().setSystemUiVisibility(
                     View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                             | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
@@ -624,21 +645,52 @@ public class BrowserActivity extends Activity {
         }
     }
 
+    /** ★11-29 网页 Fullscreen API 全屏：把当前 WebView 摘入全屏容器（保持页面状态）+ 沉浸横屏 */
+    private void enterWebViewFullscreen() {
+        if (customView != null || webViewFullscreen || activeWebView == null) return;
+        webViewFullscreen = true;
+        fullscreenContainer = new FrameLayout(this);
+        fullscreenContainer.setBackgroundColor(Color.BLACK);
+        stack.removeView(activeWebView);
+        fullscreenContainer.addView(activeWebView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(fullscreenContainer, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        contentColumn.setVisibility(View.GONE);
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+    }
+
     private void exitFullscreen() {
-        if (customView == null) return;
-        root.setVisibility(View.VISIBLE);
-        getWindow().getDecorView().setSystemUiVisibility(0);
-        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
-        if (fullscreenContainer != null) {
-            fullscreenContainer.removeAllViews();
-            root.removeView(fullscreenContainer);
-            fullscreenContainer = null;
+        if (customView != null) {
+            if (fullscreenContainer != null) {
+                fullscreenContainer.removeAllViews();
+                root.removeView(fullscreenContainer);
+                fullscreenContainer = null;
+            }
+            if (customViewCallback != null) {
+                try { customViewCallback.onCustomViewHidden(); } catch (Exception ignored) {}
+                customViewCallback = null;
+            }
+            customView = null;
         }
-        if (customViewCallback != null) {
-            try { customViewCallback.onCustomViewHidden(); } catch (Exception ignored) {}
-            customViewCallback = null;
+        if (webViewFullscreen) {
+            webViewFullscreen = false;
+            if (fullscreenContainer != null) {
+                fullscreenContainer.removeAllViews();
+                root.removeView(fullscreenContainer);
+                fullscreenContainer = null;
+            }
+            if (activeWebView != null && stack != null) stack.addView(activeWebView);
         }
-        customView = null;
+        if (customView == null && !webViewFullscreen) {
+            contentColumn.setVisibility(View.VISIBLE);
+            root.setVisibility(View.VISIBLE);
+            getWindow().getDecorView().setSystemUiVisibility(0);
+            setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        }
     }
 
     // ───────────────────────── 下载接管 ─────────────────────────
@@ -706,7 +758,7 @@ public class BrowserActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (customView != null) { exitFullscreen(); return; }
+        if (customView != null || webViewFullscreen) { exitFullscreen(); return; }
         if (activeWebView != null && activeWebView.canGoBack()) { activeWebView.goBack(); return; }
         if (session.tabs.size() > 1) { closeTab(session.activeIndex); return; }
         super.onBackPressed();
