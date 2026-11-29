@@ -2054,6 +2054,10 @@ input[type="color"] {
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
+    /* ★11-29 关键：桌面 .parse-bar 写死 height:44px（单行），三行内容溢出后被后续
+       兄弟元素盖住 → 行2/行3 视觉消失（bounds 在但不可见）；改为自适应高度 */
+    height: auto;
+    min-height: 44px;
 }
 .platform-android .parse-bar .parse-select {
     flex: 1 1 58%;
