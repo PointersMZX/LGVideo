@@ -233,7 +233,8 @@
                 <div class="page-head">
                     <div class="page-title">本地</div>
                     <div class="page-actions">
-                        <button id="local-add-dir" class="toolbar-action-btn">添加目录</button>
+                        <button id="local-add-dir" class="toolbar-action-btn">添加目录</button><br/>
+                        <button id="local-add-private" class="action-button compact" type="button">添加应用私目录（免权限）</button><br/>
                         <button id="local-rescan" class="nav-button" data-tooltip="重新扫描">
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
                                 stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -245,6 +246,11 @@
                 </div>
                 <div id="local-dir-list" class="local-dir-list"></div>
                 <div id="local-file-list" class="local-file-list"></div>
+                <!-- ★11-22 本地目录「添加」权限提示 + 免权限私目录入口（YunX-1.3.1 参考：不强制用户去 All Files Access 手动授权） -->
+                <div id="local-perm-hint" class="local-perm-hint" style="display: none;">
+                    <div class="local-perm-tip">添加外部目录前需要「所有文件访问」权限（本应用已声明为外存管理方）；跳转系统设置授权后即可选任意目录，也可直接用免权限的应用私目录。</div>
+                    <button id="local-perm-goto" class="secondary-button small" type="button">跳转授权并继续</button>
+                </div>
             </section>
 
             <!-- ③ 我的影视 -->

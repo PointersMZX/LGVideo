@@ -2036,9 +2036,11 @@ input[type="color"] {
     padding: 10px 12px 6px;
 }
 
+/* ★11-22 顶行修复：右侧按钮组（打开浏览器/切换模式）不再绝对定位盖住下拉行，
+   回归文档流放第二行右对齐；按钮文字一律 nowrap（此前「解析」竖排 3 行、「打开浏览器」折 2 行） */
 .platform-android .parse-controls {
     display: flex;
-    width: calc(100% - 54px);
+    width: 100%;
     gap: 8px;
 }
 
@@ -2064,10 +2066,24 @@ input[type="color"] {
 }
 
 .platform-android .parse-bar-right {
-    position: absolute;
-    top: 10px;
-    right: 12px;
+    position: static;
     margin: 0;
+    width: 100%;
+    justify-content: flex-end;
+}
+
+.platform-android .parse-bar-right .action-button,
+.platform-android .parse-bar-right .compact-action-button {
+    white-space: nowrap;
+}
+
+.platform-android #android-browser-open {
+    height: 44px;
+    white-space: nowrap;
+}
+
+.platform-android #parse-button .button-text {
+    white-space: nowrap;
 }
 
 .platform-android .parse-bar {
@@ -2432,4 +2448,21 @@ input[type="color"] {
 
 .platform-android .platform-android-only {
     display: inline-flex !important;
+}
+
+/* ★11-22 本地页权限提示 + 免权限私目录入口（YunX-1.3.1 参考） */
+.local-perm-hint {
+    margin: 8px 18px 4px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.local-perm-tip {
+    font-size: 12px;
+    color: var(--text-secondary-color);
+    line-height: 1.6;
+    margin-bottom: 8px;
 }

@@ -49,6 +49,8 @@
 
     // --- 其它 ---
     getVersion: () => call('getVersion'),
+    // 本地目录「添加」权限状态（YunX 参考：不依赖手动授权 All Files Access）
+    checkLocalDirPermission: () => call('checkLocalDirPermission'),
     // Android 暂不支持头像自传：恒空串（设置页判空提示「当前平台不支持」）
     pickAvatar: () => call('pickAvatar'),
     openExternalLink: (url) => call('openExternalLink', url),

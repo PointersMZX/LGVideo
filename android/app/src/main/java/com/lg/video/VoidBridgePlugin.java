@@ -3,6 +3,9 @@ package com.lg.video;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.Settings;
 import android.webkit.CookieManager;
 
 import com.getcapacitor.JSObject;
@@ -14,6 +17,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -345,6 +349,39 @@ public class VoidBridgePlugin extends Plugin {
             out.put("activeTitle", act != null ? act.title : "");
             out.put("tabsCount", s.tabs.size());
             out.put("started", s.lastPayload != null || s.tabs.size() > 0);
+        } catch (Exception ignored) {}
+        resolveJson(call, out);
+    }
+
+    /** ★11-22 本地目录「添加」权限状态查询（YunX-1.3.1 参考）：驱动「添加目录」页 UI，
+     *  不依赖用户去 All Files Access 列表手动授权——Android 11+ 只弹系统设置跳转，缺失时直接可加应用私目录兜底。
+     *  - required: Android 11+（R）的「所有文件访问」权限是否被系统要求（决定要不要跳设置页）
+     *  - granted: Environment.isExternalStorageManager()（声明 MANAGE_EXTERNAL_STORAGE +
+     *      requestLegacyExternalStorage 后系统已识别本应用为外存管理方，此处为授权结果判断）
+     *  - privateDir: 应用外部私有目录（免任何权限，永远可用，兜底）
+     *  - openSettings: 跳系统「所有文件访问权限」页（Android 11+ 只有手动授权入口）
+     */
+    @PluginMethod
+    public void checkLocalDirPermission(PluginCall call) {
+        final JSONObject out = new JSONObject();
+        try {
+            final boolean required = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R;
+            out.put("required", required);
+            final boolean granted = required ? Environment.isExternalStorageManager() : true;
+            out.put("granted", granted);
+            final File baseDir = getContext().getExternalFilesDir(null) != null
+                    ? getContext().getExternalFilesDir(null)
+                    : getContext().getFilesDir();
+            final String privateDir = baseDir == null ? null
+                    : new File(baseDir, "lgvideo-local").getAbsolutePath();
+            out.put("privateDir", privateDir);
+            if (required && !granted) {
+                try {
+                    getContext().startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
+                            .setData(Uri.parse("package:" + getContext().getPackageName())));
+                } catch (Exception ignored) {}
+            }
+            out.put("openSettings", required);
         } catch (Exception ignored) {}
         resolveJson(call, out);
     }

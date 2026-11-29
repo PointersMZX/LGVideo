@@ -5,7 +5,25 @@
   const dirList = $('local-dir-list');
   const fileList = $('local-file-list');
   const addBtn = $('local-add-dir');
+  const privateAddBtn = $('local-add-private');
   const rescanBtn = $('local-rescan');
+  const permHint = $('local-perm-hint');
+  const permTip = $('.local-perm-tip');
+  const permGoto = $('local-perm-goto');
+
+  // 本地目录权限状态（YunX 参考：required=Android 11+ 需 All Files Access；
+  // plugin 查询时若 required && !granted 已自动跳系统授权页，UI 只提示+提供免权限私目录）
+  async function refreshLocalPermState() {
+    try {
+      const perm = await window.voidAPI.checkLocalDirPermission();
+      if (perm && perm.required && !perm.granted) {
+        permHint.style.display = 'block';
+        permTip.textContent = '添加外部目录前需要「所有文件访问」权限：已点击「跳转授权并继续」，在系统设置完成授权后选目录即可；不想授权也可用下方免权限的应用私目录。';
+      } else {
+        permHint.style.display = 'none';
+      }
+    } catch (e) { /* 权限接口不可用时保持原状态，不影响添加 */ }
+  }
 
   // 扩展名 → MIME（canPlayType 探测用；未知一律按「暂不支持」灰显，不塞 ffmpeg）
   const EXT_MIME = {
@@ -155,19 +173,39 @@
       settingsRef = settings;
       probeSupport();
       dirs = settings.localDirs || [];
+      // 权限状态先查一次：Android 11+ 未授权时 plugin 已自动跳系统授权页，UI 提示+提供免权限私目录
+      refreshLocalPermState();
       addBtn.addEventListener('click', async () => {
+        await refreshLocalPermState();
         const picked = await window.voidAPI.openDirsDialog();
         if (!picked.length) return;
         dirs = [...new Set([...dirs, ...picked])];
         await window.voidAPI.setSettings({ localDirs: dirs });
         await rescan();
       });
+      // 免权限应用私目录（Android data 外部私有目录，无需 All Files Access 授权，永远可用）
+      privateAddBtn.addEventListener('click', async () => {
+        const perm = await window.voidAPI.checkLocalDirPermission();
+        if (!perm || !perm.privateDir) return;
+        if (dirs.some((d) => d === perm.privateDir)) return;
+        dirs = [...dirs, perm.privateDir];
+        await window.voidAPI.setSettings({ localDirs: dirs });
+        await rescan();
+      });
+      // 跳转授权并继续：plugin 查询时已自动启动系统授权页，此处仅确保 UI 提示就绪
+      if (permGoto) permGoto.addEventListener('click', () => refreshLocalPermState());
+      // 从系统授权页返回（页面重新可见）后重查权限，及时收起提示
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refreshLocalPermState();
+      });
       rescanBtn.addEventListener('click', rescan);
+      refreshLocalPermState();
       rescan();
     },
     refresh(settings) {
       settingsRef = settings;
       dirs = settings.localDirs || [];
+      refreshLocalPermState();
       rescan();
     },
   };
