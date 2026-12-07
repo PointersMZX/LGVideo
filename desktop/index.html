@@ -285,7 +285,7 @@
                         <span class="user-meta">
                             <span class="user-name-row">
                                 <span class="user-name" id="user-name">admin</span>
-                                <span class="user-badge" id="user-dev-badge" hidden>开发者模式</span>
+                                <span id="user-perm-badges" class="user-badge-row"></span>
                             </span>
                             <span class="user-status" id="user-status">点击编辑个人资料</span>
                         </span>
@@ -432,6 +432,19 @@
                         </div>
                     </section>
 
+                    <!-- 权限管理（★12-07 账号系统：四权限状态/激活/14 天窗/VIP 申请；徽章实时预览） -->
+                    <section class="settings-card glass-card hoverable" id="card-perms">
+                        <h2 class="card-title">权限</h2>
+                        <div class="card-body">
+                            <div id="perm-rows" class="perm-rows"></div>
+                            <div class="info-row">
+                                <span class="info-label">当前徽章</span>
+                                <span id="perm-badge-preview" class="user-badge-row" style="gap: 6px;"></span>
+                            </div>
+                            <div class="about-text small">权限随账号保存。Alpha / Beta 激活密码每期更换，每次激活有效 <strong>14 天</strong>，到期后输入新密码重新激活；换密码不丢已激活权限。VIP 需邮件申请（满群 21 天活跃，每月 10 位轮换）。</div>
+                        </div>
+                    </section>
+
                     <!-- 开发者模式（独立置底；开启需两步验证） -->
                     <section class="settings-card glass-card hoverable" id="card-dev">
                         <h2 class="card-title">开发者模式</h2>
@@ -471,6 +484,30 @@
                             <input type="text" id="user-username" class="field-input" placeholder="用户名" maxlength="20">
                             <label class="field-label">个性签名</label>
                             <textarea id="user-signature" class="field-input" rows="3" placeholder="个性签名（可选）" maxlength="120"></textarea>
+                            <!-- ★12-07 账号操作（多账号/退出登录；退出后回登录页，冷启不再自动登入） -->
+                            <div class="info-row" style="margin-top: 12px;">
+                                <span class="info-label">账号</span>
+                                <span id="user-account-name" class="about-text small"></span>
+                                <button id="user-logout-btn" class="secondary-button small">退出登录</button>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">多账号</span>
+                                <button id="user-add-account-btn" class="secondary-button small">添加账号</button>
+                            </div>
+                            <!-- 创建新账号（inline；创建后以新账号登入） -->
+                            <div id="newacc-form" class="newacc-form" hidden>
+                                <label class="field-label">用户名</label>
+                                <input type="text" id="na-username" class="field-input" placeholder="用户名（不限）" maxlength="20">
+                                <label class="field-label">账号</label>
+                                <input type="text" id="na-account" class="field-input" placeholder="小写字母和数字（3-20 位）" maxlength="20">
+                                <label class="field-label">密码</label>
+                                <input type="password" id="na-password" class="field-input" placeholder="密码（不能含中文）" maxlength="64">
+                                <p id="na-error" class="auth-error" hidden></p>
+                                <div class="lib-editor-actions">
+                                    <button id="na-cancel" class="secondary-button">取消</button>
+                                    <button id="na-save" class="action-button compact">创建并登入</button>
+                                </div>
+                            </div>
                         </div>
                     </section>
                 </div>
@@ -501,6 +538,64 @@
                 <button id="update-skip-btn" class="modal-button secondary">暂不更新</button>
                 <button id="update-devtest-btn" class="modal-button secondary" hidden>开发者测试</button>
                 <button id="update-apply-btn" class="modal-button primary">立即更新</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 账号系统（★12-07）：首启引导（创建账号+Alpha/Beta 版激活步骤）/ 登录 / 激活 全屏模态 -->
+    <div id="auth-modal" class="modal-overlay auth-overlay" style="display: none;">
+        <div class="modal-content glass-card auth-card">
+            <!-- ① 创建账号（首启引导） -->
+            <div id="auth-create" hidden>
+                <div class="modal-header">
+                    <h3>创建账号</h3>
+                </div>
+                <div class="modal-body">
+                    <label class="field-label">用户名</label>
+                    <input type="text" id="auth-username" class="field-input" placeholder="用户名（不限）" maxlength="20">
+                    <label class="field-label">账号</label>
+                    <input type="text" id="auth-account" class="field-input" placeholder="小写字母和数字（3-20 位，不含特殊符号和中文）" maxlength="20">
+                    <label class="field-label">密码</label>
+                    <input type="password" id="auth-password" class="field-input" placeholder="密码（不能含中文）" maxlength="64">
+                    <p id="auth-create-error" class="auth-error" hidden></p>
+                </div>
+                <div class="modal-footer">
+                    <button id="auth-create-next" class="modal-button primary">完成</button>
+                </div>
+            </div>
+
+            <!-- ② 登录（退出/切换账号/未记住登录态） -->
+            <div id="auth-login" hidden>
+                <div class="modal-header">
+                    <h3>登录</h3>
+                </div>
+                <div class="modal-body">
+                    <label class="field-label">账号</label>
+                    <input type="text" id="auth-login-account" class="field-input" maxlength="20">
+                    <label class="field-label">密码</label>
+                    <input type="password" id="auth-login-password" class="field-input" maxlength="64">
+                    <label class="check-label" style="margin-top: 10px;">
+                        <input type="checkbox" id="auth-remember" checked> 记住账号（下次预填，仅填密码）
+                    </label>
+                    <p id="auth-login-error" class="auth-error" hidden></p>
+                </div>
+                <div class="modal-footer">
+                    <button id="auth-login-btn" class="modal-button primary">登录</button>
+                </div>
+            </div>
+
+            <!-- ③ 激活权限（仅 Alpha/Beta 版首启；四权限从高到低，完成激活后点下一步） -->
+            <div id="auth-perms" hidden>
+                <div class="modal-header">
+                    <h3>请选择激活您的权限（以此版本）</h3>
+                </div>
+                <div class="modal-body">
+                    <div class="auth-perm-rows" id="auth-perm-rows"></div>
+                    <p id="auth-perms-tip" class="auth-error" hidden></p>
+                </div>
+                <div class="modal-footer">
+                    <button id="auth-perms-next" class="modal-button primary">下一步</button>
+                </div>
             </div>
         </div>
     </div>
@@ -641,6 +736,8 @@
     <script src="./assets/js/update-prompt.js"></script>
     <script src="./assets/js/dev-activation.js"></script>
     <script src="./assets/js/renderer.js"></script>
+    <script src="./assets/js/mcx.js"></script>
+    <script src="./assets/js/auth.js"></script>
 </body>
 
 </html>

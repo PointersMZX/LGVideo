@@ -67,6 +67,8 @@
     getBrowserSession: () => call('getBrowserSession').catch(() => null),
     // ★11-30 M3E：页面内切主题时即时同步系统状态栏/导航栏（桌面 preload 无此方法）
     syncSystemBars: (theme) => call('syncSystemBars', { theme }),
+    // ★12-07 账号系统：远程 MCX 拉取（key/vip；插件白名单防 SSRF，返回 {ok, text|error}）
+    fetchMuxed: (url) => call('fetchMuxed', { url }),
 
     // --- 双渠道更新（Android：检查提示 + 外部浏览器拉 APK）---
     checkForUpdates: () => call('checkForUpdates'),

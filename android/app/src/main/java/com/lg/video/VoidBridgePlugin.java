@@ -361,6 +361,67 @@ public class VoidBridgePlugin extends Plugin {
         resolveOk(call);
     }
 
+    /** ★12-07 账号系统：远程 MCX 拉取（passwords.mcx/vip.mcx；白名单防 SSRF，本地测试允许 127.0.0.1/localhost）
+     *  返回 {ok, text|error}；渲染层用 LGVMCX 解码，缓存写 settings.remoteCache（离线兜底） */
+    @PluginMethod
+    public void fetchMuxed(PluginCall call) {
+        final JSONObject p = payload(call);
+        final String url = p.optString("url", "");
+        final boolean allowed = url.startsWith("https://api.pointers-box.cc.cd/key/")
+                || url.startsWith("http://127.0.0.1") || url.startsWith("http://localhost");
+        if (!allowed) {
+            final JSONObject out = new JSONObject();
+            try { out.put("ok", false); out.put("error", "URL 不在白名单"); } catch (Exception ignored) {}
+            resolveJson(call, out);
+            return;
+        }
+        final Thread t = new Thread(() -> {
+            final JSONObject out = new JSONObject();
+            try {
+                final java.net.HttpURLConnection conn =
+                        (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(10000);
+                conn.setRequestProperty("User-Agent", "LGVideo-Android");
+                final int code = conn.getResponseCode();
+                if (code != 200) {
+                    out.put("ok", false);
+                    out.put("error", "HTTP " + code);
+                    conn.disconnect();
+                    resolveJson(call, out);
+                    return;
+                }
+                final java.io.InputStream in = conn.getInputStream();
+                final StringBuilder sb = new StringBuilder();
+                final byte[] buf = new byte[8192];
+                int n;
+                long total = 0;
+                boolean tooLarge = false;
+                while ((n = in.read(buf)) > 0) {
+                    total += n;
+                    if (total > 512 * 1024) { tooLarge = true; break; }
+                    sb.append(new String(buf, 0, n, "UTF-8"));
+                }
+                conn.disconnect();
+                if (tooLarge) {
+                    out.put("ok", false);
+                    out.put("error", "响应过大");
+                } else {
+                    out.put("ok", true);
+                    out.put("text", sb.toString());
+                }
+            } catch (Exception e) {
+                try {
+                    out.put("ok", false);
+                    out.put("error", String.valueOf(e.getMessage()));
+                } catch (Exception ignored) {}
+            }
+            resolveJson(call, out);
+        });
+        t.setName("lgv-fetch-muxed");
+        t.start();
+    }
+
     /** ★11-22 主界面会话卡数据源：浏览器标签/当前标签（切出后主界面不「几乎空白」） */
     @PluginMethod
     public void getBrowserSession(PluginCall call) {

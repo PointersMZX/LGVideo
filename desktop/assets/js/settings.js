@@ -29,37 +29,49 @@
     return s2;
   };
 
-  // ---------- 本地用户（localUser；userId 首写自动生成） ----------
-  function normalizeLocalUser(u) {
-    const out = (u && typeof u === 'object') ? { ...u } : {};
-    if (!out.userId) out.userId = `local_${Date.now().toString(36)}_${Math.floor(Math.random() * 1e4).toString(36)}`;
-    if (!out.username) out.username = 'admin';
-    out.avatar = typeof out.avatar === 'string' ? out.avatar : '';
-    out.signature = typeof out.signature === 'string' ? out.signature : '';
-    return out;
+  // ---------- 本地用户（★12-07 账号系统：资料字段落在当前账号上，经 XVAuth 读写） ----------
+  // 旧 localUser 由 auth.js 迁移（首账号承接 username/avatar/signature）；此处兼容未登录态占位
+  function currentProfile() {
+    const a = (window.XVAuth && window.XVAuth.current()) || null;
+    if (a) {
+      return {
+        username: a.username || 'admin',
+        avatar: a.avatar || '',
+        signature: a.signature || '',
+      };
+    }
+    // 未登入（登录页未通过）：回落旧 localUser 占位，避免空卡片
+    const u = settings.localUser;
+    return {
+      username: (u && u.username) || 'admin',
+      avatar: (u && u.avatar) || '',
+      signature: (u && u.signature) || '',
+    };
   }
 
   function renderUserCard() {
-    const u = normalizeLocalUser(settings.localUser);
+    const u = currentProfile();
     const avatarEl = $('user-avatar');
     avatarEl.classList.toggle('placeholder', !u.avatar);
     avatarEl.style.backgroundImage = u.avatar ? `url(${u.avatar})` : 'none';
     avatarEl.style.backgroundSize = 'cover';
     avatarEl.textContent = u.avatar ? '' : (u.username || 'L').slice(0, 1).toUpperCase();
     $('user-name').textContent = u.username;
-    // 状态位 = 开发者模式 Badge（user-dev-badge），非手填；此槽位显示签名或引导文案
+    // 状态位 = 签名或引导文案；权限徽章（Root/SVIP/MAX/单权限）由 XVAuth 渲染多徽章行
     $('user-status').textContent = u.signature || '点击编辑个人资料';
-    $('user-dev-badge').hidden = !settings.devMode;
+    if (window.XVAuth) window.XVAuth.renderBadges($('user-perm-badges'));
   }
 
   function fillUserForm() {
-    const u = normalizeLocalUser(settings.localUser);
+    const u = currentProfile();
     $('user-avatar-edit').classList.toggle('placeholder', !u.avatar);
     $('user-avatar-edit').style.backgroundImage = u.avatar ? `url(${u.avatar})` : 'none';
     $('user-avatar-edit').style.backgroundSize = 'cover';
     $('user-avatar-edit').textContent = u.avatar ? '' : (u.username || 'L').slice(0, 1).toUpperCase();
     $('user-username').value = u.username;
     $('user-signature').value = u.signature;
+    $('user-account-name').textContent = (window.XVAuth && window.XVAuth.current())
+      ? window.XVAuth.current().account : '（未登录）';
     $('avatar-hint').textContent = IS_ANDROID ? '当前平台不支持头像自传' : '';
     $('user-avatar-btn').hidden = IS_ANDROID;
   }
@@ -97,8 +109,12 @@
     });
 
     const saveUser = async (patch) => {
-      const merged = normalizeLocalUser({ ...(settings.localUser || {}), ...patch });
-      await save({ localUser: merged });
+      // 资料字段落当前账号（auth.js 统一 persist）
+      if (window.XVAuth && window.XVAuth.current()) {
+        window.XVAuth.updateProfile(patch);
+      } else {
+        await save({ localUser: patch }); // 未登录兜底（不应到达）
+      }
     };
 
     let nameTimer = null;
@@ -364,13 +380,17 @@
     }
   }
 
-  // ---------- 开发者模式（置底；开=两步验证，关=直写） ----------
+  // ---------- 开发者模式（置底；开=两步验证，关=直写；★12-07 状态挂当前账号 perms.dev） ----------
   function initDevMode() {
     const sw = $('dev-mode-switch');
-    sw.checked = !!settings.devMode;
+    const cur = () => (window.XVAuth && window.XVAuth.current());
+    sw.checked = !!(cur() && cur().perms.dev);
     sw.addEventListener('change', async () => {
+      const a = cur();
+      if (!a) { sw.checked = false; showToast('请先登录', 'error'); return; }
       if (!sw.checked) {
-        await save({ devMode: false });
+        a.perms.dev = false;
+        window.XVAuth.persist();
         renderUserCard();
         showToast('已关闭开发者模式', 'success');
         return;
@@ -378,7 +398,8 @@
       sw.checked = false; // 验证通过后再置真
       const ok = await window.XVDevActivation.openDevActivation();
       if (ok) {
-        await save({ devMode: true });
+        a.perms.dev = true;
+        window.XVAuth.persist();
         sw.checked = true;
         renderUserCard();
         showToast('开发者模式已开启', 'success');
@@ -386,18 +407,165 @@
     });
   }
 
+  // ---------- 权限节（★12-07：四权限状态/激活/VIP 申请/徽章预览） ----------
+  function initPerms() {
+    const rows = $('perm-rows');
+    if (!rows || !window.XVAuth) return;
+    const PERM = window.XVAuth.keys;
+
+    function renderPerms() {
+      rows.innerHTML = '';
+      const a = window.XVAuth.current();
+      if (!a) {
+        const p = document.createElement('div');
+        p.className = 'about-text small';
+        p.textContent = '未登录，登录后可查看与激活权限';
+        rows.appendChild(p);
+        return;
+      }
+      for (const level of PERM.PERM_ORDER) {
+        const info = window.XVAuth.permView(level);
+        const row = document.createElement('div');
+        row.className = 'perm-row';
+        const label = document.createElement('span');
+        label.className = 'perm-label';
+        label.textContent = PERM.PERM_LABEL[level];
+        const status = document.createElement('span');
+        status.className = 'perm-status';
+        const actions = document.createElement('div');
+        actions.className = 'perm-actions';
+
+        if (level === 'dev') {
+          status.textContent = info.live ? '已激活' : '未激活';
+          const btn = document.createElement('button');
+          btn.className = 'action-button compact small';
+          btn.textContent = info.live ? '关闭' : '激活';
+          btn.addEventListener('click', async () => {
+            if (info.live) {
+              a.perms.dev = false;
+              window.XVAuth.persist();
+            } else {
+              const ok = await window.XVDevActivation.openDevActivation();
+              if (ok) { a.perms.dev = true; window.XVAuth.persist(); }
+            }
+            renderPerms();
+            renderUserCard();
+            const sw = $('dev-mode-switch');
+            if (sw) sw.checked = !!(window.XVAuth.current() && window.XVAuth.current().perms.dev);
+          });
+          actions.appendChild(btn);
+        } else if (level === 'alpha' || level === 'beta') {
+          if (info.live) status.textContent = `已激活（剩 ${info.daysLeft} 天）`;
+          else if (info.expired) status.textContent = '已到期，请重新激活';
+          else status.textContent = '未激活';
+          if (!info.live) {
+            const input = document.createElement('input');
+            input.className = 'field-input auth-perm-input';
+            input.placeholder = '当期激活码';
+            const btn = document.createElement('button');
+            btn.className = 'action-button compact small';
+            btn.textContent = info.expired ? '重新激活' : '激活';
+            btn.addEventListener('click', async () => {
+              const r = await window.XVAuth.activate(level, input.value.trim());
+              if (!r.ok) { showToast(r.err, 'error'); return; }
+              showToast(`已激活（${PERM.PERM_WINDOW_DAYS} 天有效）`, 'success');
+              renderPerms();
+              renderUserCard();
+            });
+            actions.appendChild(input);
+            actions.appendChild(btn);
+          }
+        } else if (level === 'vip') {
+          status.textContent = info.live ? '已在 VIP 名单' : '未在名单（邮件申请，满群 21 天活跃，每月 10 位轮换）';
+          const check = document.createElement('button');
+          check.className = 'secondary-button small';
+          check.textContent = '对照名单';
+          check.addEventListener('click', async () => {
+            const r = await window.XVAuth.matchVip();
+            if (r.ok) showToast(a.perms.vip ? '已在 VIP 名单' : '未在当期名单', a.perms.vip ? 'success' : 'info');
+            else showToast('名单不可用：' + r.reason, 'error');
+            renderPerms();
+            renderUserCard();
+          });
+          actions.appendChild(check);
+          if (!info.live) {
+            const mail = document.createElement('a');
+            mail.className = 'secondary-button small';
+            mail.textContent = '邮件申请';
+            mail.href = 'mailto:' + PERM.VIP_APPLY_EMAIL +
+              '?subject=' + encodeURIComponent('VIP 申请 - ' + a.account) +
+              '&body=' + encodeURIComponent('账号：' + a.account + '\n申请 VIP 名额。');
+            actions.appendChild(mail);
+          }
+        }
+        row.appendChild(label);
+        row.appendChild(status);
+        row.appendChild(actions);
+        rows.appendChild(row);
+      }
+      if (window.XVAuth.renderBadges) window.XVAuth.renderBadges($('perm-badge-preview'));
+    }
+
+    renderPerms();
+    window.__lgvRenderPerms = renderPerms;
+  }
+
+  // ---------- 账号操作（资料内页：退出登录/添加账号；★12-07） ----------
+  function initAccountOps() {
+    if (!window.XVAuth) return;
+    const logout = $('user-logout-btn');
+    logout.addEventListener('click', async () => {
+      window.XVAuth.logout();
+      renderUserCard();
+      if (window.__lgvRenderPerms) window.__lgvRenderPerms();
+      showToast('已退出登录', 'success');
+      setTimeout(() => {
+        window.XVAuth.startLogin();
+      }, 600);
+    });
+    const addBtn = $('user-add-account-btn');
+    const form = $('newacc-form');
+    addBtn.addEventListener('click', () => {
+      form.hidden = !form.hidden;
+      if (!form.hidden) {
+        $('na-username').value = '';
+        $('na-account').value = '';
+        $('na-password').value = '';
+        $('na-error').hidden = true;
+      }
+    });
+    $('na-cancel').addEventListener('click', () => { form.hidden = true; });
+    $('na-save').addEventListener('click', () => {
+      const r = window.XVAuth.createAccount({
+        username: $('na-username').value,
+        account: $('na-account').value.trim().toLowerCase(),
+        password: $('na-password').value,
+      });
+      if (!r.ok) {
+        $('na-error').textContent = r.err;
+        $('na-error').hidden = false;
+        return;
+      }
+      form.hidden = true;
+      fillUserForm();
+      renderUserCard();
+      if (window.__lgvRenderPerms) window.__lgvRenderPerms();
+      showToast('已创建并登入 ' + r.account.account, 'success');
+    });
+  }
+
   // ---------- 对外 ----------
   window.XVSettings = {
     getSettings: () => settings,
     applySettings: (s) => { settings = s; window.XVThemes.hydrate(s); },
+    // 账号登入/切换后刷新用户卡与权限节（auth.js 调用）
+    refreshUser() {
+      renderUserCard();
+      if (!$('user-page').hidden) fillUserForm();
+      if (window.__lgvRenderPerms) window.__lgvRenderPerms();
+    },
     async init() {
       settings = await window.voidAPI.getSettings();
-      // 首次生成 localUser（userId 自动生成；与 Pointers-BOX generateLocalUserId 同语义）
-      if (!settings.localUser) {
-        settings = await save({
-          localUser: normalizeLocalUser(null),
-        });
-      }
       window.XVThemes.hydrate(settings);
       await initAbout();
       initUserCard();
@@ -407,7 +575,17 @@
       initBrowserPlayer();
       initUpdate();
       initDevMode();
-      // 首启许可协议
+      initPerms();
+      initAccountOps();
+      // ★12-07 账号系统：迁移旧数据 + 渠道判定 + 首启引导/登录/冷启自动登入
+      if (window.XVAuth) {
+        await window.XVAuth.init(settings);
+        settings = await window.voidAPI.getSettings(); // 迁移后同步
+        await window.XVAuth.boot();
+        renderUserCard();
+        if (window.__lgvRenderPerms) window.__lgvRenderPerms();
+      }
+      // 首启许可协议（在账号层之后弹，避免被登录层盖住）
       if (!settings.agreedPact) window.XVPact.open();
     },
     refresh: (s) => { settings = s; },

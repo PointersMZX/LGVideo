@@ -45,4 +45,7 @@ contextBridge.exposeInMainWorld('voidAPI', {
   downloadUpdate: () => ipcRenderer.invoke('update:download'),
   installUpdate: () => ipcRenderer.invoke('update:install'),
   onUpdateEvent: (callback) => ipcRenderer.on('update-event', (event, payload) => callback(payload)),
+
+  // --- ★12-07 账号系统：远程 MCX 拉取（passwords.mcx/vip.mcx；白名单在主进程，返回 {ok,text,error}）---
+  fetchMuxed: (url) => ipcRenderer.invoke('mcx:get', url),
 });

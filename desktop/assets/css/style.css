@@ -2445,3 +2445,144 @@ input[type="color"] {
     justify-content: flex-end;
     gap: 10px;
 }
+
+/* ═══════════════ 账号系统与权限（★12-07）：登录/引导全屏模态 + 设置权限节 ═══════════════ */
+.auth-overlay {
+    z-index: 11000; /* 压过 update-prompt（10000） */
+}
+
+.auth-card {
+    width: 420px;
+}
+
+.auth-error {
+    font-size: 12px;
+    color: var(--error);
+    margin-top: 10px;
+    line-height: 1.5;
+}
+
+/* 激活步骤：四权限行（胶囊行 + 状态 + 完成勾） */
+.auth-perm-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.auth-perm-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface-high);
+    border: 1px solid var(--outline-variant);
+    border-radius: var(--shape-md);
+    padding: 10px 14px;
+}
+
+.auth-perm-label {
+    width: 96px;
+    flex-shrink: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--on-surface);
+}
+
+.auth-perm-status {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    color: var(--on-surface-variant);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.auth-perm-check {
+    color: var(--primary);
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.auth-perm-input {
+    max-width: none;
+    width: 128px;
+    flex-shrink: 0;
+    padding: 8px 10px;
+}
+
+/* 设置页权限节：状态行 */
+.perm-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.perm-row {
+    display: grid;
+    grid-template-columns: 96px 1fr auto;
+    gap: 10px;
+    align-items: center;
+    background: var(--surface-high);
+    border: 1px solid var(--outline-variant);
+    border-radius: var(--shape-md);
+    padding: 10px 14px;
+}
+
+.perm-row .perm-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--on-surface);
+}
+
+.perm-row .perm-status {
+    font-size: 12px;
+    color: var(--on-surface-variant);
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.perm-row .perm-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+/* 多徽章并列（用户卡/权限节预览共用） */
+.user-badge-row {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.user-badge-row .user-badge {
+    background: var(--secondary-container);
+    color: var(--on-secondary-container);
+}
+
+/* 资料内页·添加账号 inline 表单 */
+.newacc-form {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--outline-variant);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+/* ── Android 触点（44px） ── */
+.platform-android .auth-perm-input {
+    min-height: 44px;
+    font-size: 15px;
+}
+
+.platform-android .auth-perm-row {
+    padding: 12px 14px;
+}
+
+.platform-android .auth-card .field-input {
+    min-height: 44px;
+    font-size: 15px;
+}

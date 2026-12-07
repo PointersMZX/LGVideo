@@ -474,6 +474,62 @@ ipcMain.handle('dialog:open-dirs', async () => {
 
 ipcMain.handle('get-version', () => app.getVersion());
 
+// --- ★12-07 账号系统：远程 MCX 拉取（passwords.mcx / vip.mcx，白名单防 SSRF；本地测试允许 127.0.0.1） ---
+const MCX_ALLOWED = [
+  'https://api.pointers-box.cc.cd/key/passwords.mcx',
+  'https://api.pointers-box.cc.cd/key/vip.mcx',
+];
+ipcMain.handle('mcx:get', (event, url) => {
+  return new Promise((resolve) => {
+    let u;
+    try { u = new URL(String(url || '')); } catch (e) { resolve({ ok: false, error: '非法 URL' }); return; }
+    const isLocalTest = u.hostname === '127.0.0.1' || u.hostname === 'localhost';
+    const allowed = isLocalTest ? u.protocol === 'http:' : MCX_ALLOWED.includes(u.href);
+    if (!allowed) { resolve({ ok: false, error: 'URL 不在白名单' }); return; }
+    const { net } = require('electron');
+    let settled = false;
+    let data = '';
+    let req;
+    try { req = net.request({ url: u.href, method: 'GET' }); } catch (e) { resolve({ ok: false, error: String(e.message || e) }); return; }
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      try { req.abort(); } catch (e) { /* 忽略 */ }
+      resolve({ ok: false, error: '请求超时（10s）' });
+    }, 10000);
+    req.on('response', (res) => {
+      if (res.statusCode !== 200) {
+        settled = true;
+        clearTimeout(timer);
+        resolve({ ok: false, error: 'HTTP ' + res.statusCode });
+        return;
+      }
+      res.on('data', (c) => {
+        data += c.toString();
+        if (data.length > 512 * 1024) {
+          settled = true;
+          clearTimeout(timer);
+          try { req.abort(); } catch (e) { /* 忽略 */ }
+          resolve({ ok: false, error: '响应过大' });
+        }
+      });
+      res.on('end', () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve({ ok: true, text: data });
+      });
+    });
+    req.on('error', (e) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve({ ok: false, error: String((e && e.message) || e) });
+    });
+    req.end();
+  });
+});
+
 // 头像选择（本地用户卡片）：返回所选图片路径，渲染层压缩为 dataURL；取消返回 ''
 ipcMain.handle('avatar:pick', async () => {
   const result = await dialog.showOpenDialog(mainWindow, {
