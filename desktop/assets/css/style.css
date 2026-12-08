@@ -2446,19 +2446,101 @@ input[type="color"] {
     gap: 10px;
 }
 
-/* ═══════════════ 账号系统与权限（★12-07）：登录/引导全屏模态 + 设置权限节 ═══════════════ */
+/* ═══════════════ 账号系统与权限（★12-09 整屏独立登录页 + 权限子页） ═══════════════ */
+/* 整屏登录页：不透明底彻底盖住主界面，品牌区（logo+名称）居上，表单居中 */
 .auth-overlay {
+    position: fixed;
+    inset: 0;
     z-index: 11000; /* 压过 update-prompt（10000） */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface); /* 不透明整屏底（主题深浅色自适应） */
+    padding: 24px;
+    overflow: auto;
 }
 
-.auth-card {
-    width: 420px;
+/* 品牌区 */
+.auth-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 28px;
 }
+
+.auth-logo {
+    width: 76px;
+    height: 76px;
+    object-fit: contain;
+    border-radius: calc(var(--shape-lg) * 0.6);
+    box-shadow: 0 6px 24px var(--scrim, rgba(0, 0, 0, 0.35));
+}
+
+.auth-app-name {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--on-surface);
+}
+
+.auth-app-sub {
+    font-size: 14px;
+    color: var(--on-surface-variant, var(--on-surface));
+    opacity: 0.8;
+}
+
+/* 表单区（整屏内的卡片式表单，窄而不粗糙） */
+.auth-body {
+    width: 100%;
+    max-width: 380px;
+    display: flex;
+    justify-content: center;
+}
+
+.auth-panel {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--surface-high);
+    border: 1px solid var(--outline-variant);
+    border-radius: var(--shape-lg);
+    padding: 24px;
+    box-shadow: var(--elev-3, 0 8px 24px rgba(0, 0, 0, 0.25));
+}
+
+.auth-panel .field-input {
+    margin-bottom: 4px;
+}
+
+.auth-remember {
+    margin-top: 2px;
+    font-size: 13px;
+}
+
+.auth-submit {
+    margin-top: 8px;
+    width: 100%;
+    padding: 13px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--on-primary, #fff);
+    background: var(--primary);
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: filter 0.15s ease;
+}
+
+.auth-submit:hover { filter: brightness(1.08); }
+.auth-submit:disabled { opacity: 0.5; cursor: not-allowed; filter: none; }
 
 .auth-error {
     font-size: 12px;
     color: var(--error);
-    margin-top: 10px;
+    margin-top: 4px;
     line-height: 1.5;
 }
 
@@ -2582,7 +2664,19 @@ input[type="color"] {
     padding: 12px 14px;
 }
 
-.platform-android .auth-card .field-input {
+.platform-android .auth-panel .field-input {
     min-height: 44px;
     font-size: 15px;
+}
+
+.platform-android .auth-submit {
+    min-height: 48px;
+}
+
+.platform-android .auth-overlay {
+    padding: 16px;
+}
+
+.platform-android .auth-app-name {
+    font-size: 26px;
 }

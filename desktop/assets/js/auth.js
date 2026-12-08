@@ -333,11 +333,19 @@
 
   const $ = (id) => document.getElementById(id);
 
+  // 整屏登录页：品牌副标题随面板切（★12-09）
+  const PANEL_SUB = {
+    'auth-create': '创建新账号',
+    'auth-login': '登录你的账号',
+    'auth-perms': '请激活此版本对应的权限',
+  };
   function showPanel(name) {
     ['auth-create', 'auth-login', 'auth-perms'].forEach((p) => {
       const el = $(p);
       if (el) el.hidden = p !== name;
     });
+    const sub = $('auth-brand-sub');
+    if (sub) sub.textContent = PANEL_SUB[name] || '';
   }
 
   function openAuth() {
@@ -478,6 +486,12 @@
         : '本版本为 Beta 公测版，请激活任一权限后继续。');
   }
 
+  // ★12-09 修「刚建号权限板块显示未登录」：建号/登入后统一回刷用户卡+权限子页
+  function refreshAccountUI() {
+    renderBadges($('user-perm-badges'));
+    if (window.XVSettings && typeof window.XVSettings.refreshUser === 'function') window.XVSettings.refreshUser();
+  }
+
   // 首启引导：无账号 → 创建 →（alpha/beta 版）激活步骤 → 完成
   function startOnboarding() {
     openAuth();
@@ -501,10 +515,12 @@
           if (!permStepPass()) return;
           await matchVip().catch(() => {});
           closeAuth();
+          refreshAccountUI();
         };
         syncPermGate();
       } else {
         closeAuth();
+        refreshAccountUI();
       }
     };
   }
@@ -529,8 +545,7 @@
       if (!r.ok) { authError('auth-login', r.err); return; }
       matchVip().catch(() => {});
       closeAuth();
-      renderBadges($('user-perm-badges'));
-      if (window.XVSettings && typeof window.XVSettings.refreshUser === 'function') window.XVSettings.refreshUser();
+      refreshAccountUI();
     };
     $('auth-login-btn').onclick = doLogin;
     $('auth-login-password').onkeydown = (e) => { if (e.key === 'Enter') doLogin(); };
@@ -550,7 +565,7 @@
         state.current = a;
         persist();
         await matchVip().catch(() => {});
-        renderBadges($('user-perm-badges'));
+        refreshAccountUI();
         return;
       }
     }

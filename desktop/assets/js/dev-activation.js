@@ -1,15 +1,15 @@
-// dev-activation.js — 开发者模式两步激活（对齐 Pointers-BOX v2.6.0 DevActivationModal）
-// 第 1 步：8 字口令；第 2 步：随机填空「X 代表哪一位？」（故意不做选择题，避免送答案）。
-// 每次打开重置并重新出题，进入第 2 步时再抽一次题。验证通过 resolve(true)。
+// dev-activation.js — 开发者模式（Root 权限）两步激活
+// 第 1 步：输入数据文件 passwords.mcx 里的 Root 当期密码（服务端可轮换，非写死）。
+// 第 2 步：随机填空「X 代表哪一位？请输入完整姓名」（9 题池，故意不做选择题避免送答案）。
+// 必须答对第 1 步才能看到第 2 步。验证通过 resolve(true)；dev 权限一次永久、可由开发者手动关闭。
 ;(function initDevActivation() {
 
-  const DEV_ACTIVATION_CODE = '罗曹甘李王胡周戴';
-
-  // 八个字 → 对应的八位成员（随机题选项）
+  // 九个成员（第 2 步随机题池；「邓」在「甘」后，全名 邓雨嘉）
   const DEV_ROLES = [
     { char: '罗', label: '罗以澄' },
     { char: '曹', label: '曹芷荧' },
     { char: '甘', label: '甘晞彤' },
+    { char: '邓', label: '邓雨嘉' },
     { char: '李', label: '李文馨' },
     { char: '王', label: '王雨欣' },
     { char: '胡', label: '胡清瑶' },
@@ -18,19 +18,29 @@
   ];
 
   const $ = (id) => document.getElementById(id);
-  let active = null; // { resolve, step, expectedLabel }
+  let active = null; // { resolve, step, expectedLabel, devPwd, passwordOk }
 
-  function openDevActivation() {
-    return new Promise((resolve) => {
-      active = { resolve, step: 1, expectedLabel: '' };
-      $('dev-step-input').value = '';
-      $('dev-step-error').hidden = true;
-      $('dev-step-input').placeholder = '输入 8 字激活口令';
-      $('dev-steps').textContent = '第 1 / 2 步';
-      $('dev-step-tip').textContent = '请输入 8 字激活口令。';
-      $('dev-activation-modal').style.display = 'flex';
-      setTimeout(() => $('dev-step-input').focus(), 60);
-    });
+  // 预取 Root 当期密码（离线走 remoteCache；拿不到则第 1 步无法通过）
+  async function fetchDevPwd() {
+    try {
+      const r = await window.XVAuth.fetchRemote();
+      const p = r && r.key ? window.LGVMCX.parseKeyMuxed(r.key) : null;
+      return p ? p.root : null;
+    } catch (e) { return null; }
+  }
+
+  // 对外：返回 Promise<true|false>（与旧契约一致）
+  async function openDevActivation() {
+    const devPwd = await fetchDevPwd();
+    active = { resolve: null, step: 1, expectedLabel: '', devPwd, passwordOk: false };
+    $('dev-step-input').value = '';
+    $('dev-step-error').hidden = true;
+    $('dev-step-input').placeholder = '输入 Root 当期激活密码';
+    $('dev-steps').textContent = '第 1 / 2 步';
+    $('dev-step-tip').textContent = devPwd == null ? '无法获取激活密码（离线且无本地缓存）' : '请输入 Root 当期激活密码。';
+    $('dev-activation-modal').style.display = 'flex';
+    setTimeout(() => $('dev-step-input').focus(), 60);
+    return new Promise((resolve) => { active.resolve = resolve; });
   }
 
   function close(result) {
@@ -42,24 +52,17 @@
 
   function setError(msg) {
     const el = $('dev-step-error');
-    if (msg) {
-      el.textContent = msg;
-      el.hidden = false;
-    } else {
-      el.hidden = true;
-    }
+    if (msg) { el.textContent = msg; el.hidden = false; } else { el.hidden = true; }
   }
 
   function goNext() {
     if (!active) return;
     const value = $('dev-step-input').value.trim();
     if (active.step === 1) {
-      if (value !== DEV_ACTIVATION_CODE) {
-        setError('激活密码不正确');
-        return;
-      }
+      if (active.devPwd == null) { setError('无法获取激活密码（离线且无本地缓存），请联网后重试'); return; }
+      if (value !== active.devPwd) { setError('激活密码不正确'); return; }
       active.passwordOk = true;
-      // 进入第 2 步：重新随机抽题
+      // 进入第 2 步：重新随机抽题（9 题池）
       const r = DEV_ROLES[Math.floor(Math.random() * DEV_ROLES.length)];
       active.expectedLabel = r.label;
       active.step = 2;
@@ -71,7 +74,7 @@
       setTimeout(() => $('dev-step-input').focus(), 60);
       return;
     }
-    // 第 2 步：口令与答案须同时正确
+    // 第 2 步：第 1 题已对 + 姓名正确才通过
     if (!active.passwordOk || value !== active.expectedLabel) {
       setError('答案不正确');
       return;

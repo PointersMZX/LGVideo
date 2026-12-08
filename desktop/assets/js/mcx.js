@@ -199,18 +199,19 @@
 
   // ── 远程拉取件解析（passwords.mcx / vip.mcx，线上 200 实测） ──
   /** passwords.mcx（{passwords:[{name,password}]}，PWS1 字段）→ 各权限当期密码
-   *  返回 { alpha: "明文密码"|null, beta: "明文密码"|null }；解析失败返回 null */
+   *  按 name 小写动态取键（alpha/beta/root/…）；解析失败返回 null。
+   *  dev 权限对应数据文件里的 "Root" 条目（badge 体系 dev=Root） */
   function parseKeyMuxed(raw) {
     const text = decryptMuxed(raw);
     if (text == null) return null;
     let j;
     try { j = JSON.parse(text); } catch (e) { return null; }
     const arr = (j && j.passwords) || [];
-    const out = { alpha: null, beta: null };
+    const out = {};
     for (const it of arr) {
       if (!it || typeof it.name !== 'string') continue;
       const k = it.name.toLowerCase();
-      if (k === 'alpha' || k === 'beta') out[k] = pwDecrypt(it.password);
+      out[k] = pwDecrypt(it.password);
     }
     return out;
   }

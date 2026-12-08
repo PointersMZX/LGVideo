@@ -432,9 +432,32 @@
                         </div>
                     </section>
 
-                    <!-- 权限管理（★12-07 账号系统：四权限状态/激活/14 天窗/VIP 申请；徽章实时预览） -->
-                    <section class="settings-card glass-card hoverable" id="card-perms">
-                        <h2 class="card-title">权限</h2>
+                    <!-- 权限入口卡（★12-09：权限收进子页，不再平铺外显；整卡点击进入） -->
+                    <button class="user-card glass-card hoverable" id="perms-card" type="button">
+                        <span class="user-meta">
+                            <span class="user-name-row">
+                                <span class="user-name">权限</span>
+                                <span id="perms-card-badges" class="user-badge-row"></span>
+                            </span>
+                            <span class="user-status" id="perms-card-status">点击进入</span>
+                        </span>
+                        <span class="page-actions" style="flex-shrink:0">›</span>
+                    </button>
+                </div>
+
+                <!-- 权限子页（点权限入口卡进入；四权限状态/激活/14 天窗/VIP 申请） -->
+                <div id="perms-page" class="settings-cards" hidden>
+                    <div class="page-head" style="padding: 0 0 8px;">
+                        <button id="perms-page-back" class="nav-button" data-tooltip="返回设置">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="19" y1="12" x2="5" y2="12"></line>
+                                <polyline points="12 19 5 12 12 5"></polyline>
+                            </svg>
+                        </button>
+                        <div class="page-title">权限</div>
+                    </div>
+                    <section class="settings-card glass-card" id="card-perms">
                         <div class="card-body">
                             <div id="perm-rows" class="perm-rows"></div>
                             <div class="info-row">
@@ -442,21 +465,6 @@
                                 <span id="perm-badge-preview" class="user-badge-row" style="gap: 6px;"></span>
                             </div>
                             <div class="about-text small">权限随账号保存。Alpha / Beta 激活密码每期更换，每次激活有效 <strong>14 天</strong>，到期后输入新密码重新激活；换密码不丢已激活权限。VIP 需邮件申请（满群 21 天活跃，每月 10 位轮换）。</div>
-                        </div>
-                    </section>
-
-                    <!-- 开发者模式（独立置底；开启需两步验证） -->
-                    <section class="settings-card glass-card hoverable" id="card-dev">
-                        <h2 class="card-title">开发者模式</h2>
-                        <div class="card-body">
-                            <div class="info-row">
-                                <span class="info-label">开发者模式</span>
-                                <label class="switch">
-                                    <input type="checkbox" id="dev-mode-switch">
-                                    <span class="switch-track"></span>
-                                </label>
-                            </div>
-                            <div class="about-text small">开启后用户卡片显示「开发者模式」；强制更新弹窗出现「开发者测试」入口。开启需通过开发者激活验证。</div>
                         </div>
                     </section>
                 </div>
@@ -542,60 +550,46 @@
         </div>
     </div>
 
-    <!-- 账号系统（★12-07）：首启引导（创建账号+Alpha/Beta 版激活步骤）/ 登录 / 激活 全屏模态 -->
-    <div id="auth-modal" class="modal-overlay auth-overlay" style="display: none;">
-        <div class="modal-content glass-card auth-card">
+    <!-- 账号系统（★12-09 整屏独立登录页）：首启引导（创建账号+Alpha/Beta 版激活步骤）/ 登录 整屏页 -->
+    <div id="auth-modal" class="auth-overlay" style="display: none;">
+        <!-- 品牌区：logo + 应用名 + 副标题（副标题随面板切） -->
+        <div class="auth-brand">
+            <img class="auth-logo" src="assets/images/logo.png" width="76" height="76" alt="甘露影视">
+            <div class="auth-app-name">甘露影视</div>
+            <div class="auth-app-sub" id="auth-brand-sub">登录你的账号</div>
+        </div>
+
+        <div class="auth-body">
             <!-- ① 创建账号（首启引导） -->
-            <div id="auth-create" hidden>
-                <div class="modal-header">
-                    <h3>创建账号</h3>
-                </div>
-                <div class="modal-body">
-                    <label class="field-label">用户名</label>
-                    <input type="text" id="auth-username" class="field-input" placeholder="用户名（不限）" maxlength="20">
-                    <label class="field-label">账号</label>
-                    <input type="text" id="auth-account" class="field-input" placeholder="小写字母和数字（3-20 位，不含特殊符号和中文）" maxlength="20">
-                    <label class="field-label">密码</label>
-                    <input type="password" id="auth-password" class="field-input" placeholder="密码（不能含中文）" maxlength="64">
-                    <p id="auth-create-error" class="auth-error" hidden></p>
-                </div>
-                <div class="modal-footer">
-                    <button id="auth-create-next" class="modal-button primary">完成</button>
-                </div>
+            <div id="auth-create" class="auth-panel" hidden>
+                <label class="field-label">用户名</label>
+                <input type="text" id="auth-username" class="field-input" placeholder="用户名（不限）" maxlength="20">
+                <label class="field-label">账号</label>
+                <input type="text" id="auth-account" class="field-input" placeholder="小写字母和数字（3-20 位，不含特殊符号和中文）" maxlength="20">
+                <label class="field-label">密码</label>
+                <input type="password" id="auth-password" class="field-input" placeholder="密码（不能含中文）" maxlength="64">
+                <p id="auth-create-error" class="auth-error" hidden></p>
+                <button id="auth-create-next" class="auth-submit">完成</button>
             </div>
 
             <!-- ② 登录（退出/切换账号/未记住登录态） -->
-            <div id="auth-login" hidden>
-                <div class="modal-header">
-                    <h3>登录</h3>
-                </div>
-                <div class="modal-body">
-                    <label class="field-label">账号</label>
-                    <input type="text" id="auth-login-account" class="field-input" maxlength="20">
-                    <label class="field-label">密码</label>
-                    <input type="password" id="auth-login-password" class="field-input" maxlength="64">
-                    <label class="check-label" style="margin-top: 10px;">
-                        <input type="checkbox" id="auth-remember" checked> 记住账号（下次预填，仅填密码）
-                    </label>
-                    <p id="auth-login-error" class="auth-error" hidden></p>
-                </div>
-                <div class="modal-footer">
-                    <button id="auth-login-btn" class="modal-button primary">登录</button>
-                </div>
+            <div id="auth-login" class="auth-panel" hidden>
+                <label class="field-label">账号</label>
+                <input type="text" id="auth-login-account" class="field-input" placeholder="输入账号" maxlength="20" autocomplete="username">
+                <label class="field-label">密码</label>
+                <input type="password" id="auth-login-password" class="field-input" placeholder="输入密码" maxlength="64" autocomplete="current-password">
+                <label class="check-label auth-remember">
+                    <input type="checkbox" id="auth-remember" checked> 记住账号（下次预填，仅填密码）
+                </label>
+                <p id="auth-login-error" class="auth-error" hidden></p>
+                <button id="auth-login-btn" class="auth-submit">登录</button>
             </div>
 
             <!-- ③ 激活权限（仅 Alpha/Beta 版首启；四权限从高到低，完成激活后点下一步） -->
-            <div id="auth-perms" hidden>
-                <div class="modal-header">
-                    <h3>请选择激活您的权限（以此版本）</h3>
-                </div>
-                <div class="modal-body">
-                    <div class="auth-perm-rows" id="auth-perm-rows"></div>
-                    <p id="auth-perms-tip" class="auth-error" hidden></p>
-                </div>
-                <div class="modal-footer">
-                    <button id="auth-perms-next" class="modal-button primary">下一步</button>
-                </div>
+            <div id="auth-perms" class="auth-panel" hidden>
+                <div class="auth-perm-rows" id="auth-perm-rows"></div>
+                <p id="auth-perms-tip" class="auth-error" hidden></p>
+                <button id="auth-perms-next" class="auth-submit">下一步</button>
             </div>
         </div>
     </div>
