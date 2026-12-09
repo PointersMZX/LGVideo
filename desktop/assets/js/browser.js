@@ -291,6 +291,11 @@
   // ★11-30 M3E：主题/强调色随行传入，原生 BrowserActivity 铬件按主题换肤（Ui.java token）
   function openNativeBrowser(opts) {
     if (!NATIVE_BROWSER) return;
+    // ★12-09 三次轮：整屏首启账号页（auth-modal）可见时不启动原生浏览器。
+    // BrowserActivity 是独立 Activity，会盖在整个 Capacitor WebView 之上，把整屏首启页整个遮住，
+    // 表现为「首次启动打开的是内嵌浏览器，而不是首次启动页」。
+    const auth = document.getElementById('auth-modal');
+    if (auth && auth.style.display !== 'none') return;
     const css = AV_VARS[opts.mode || mode] + '\n' + VIEW_SCROLLBAR_CSS + '\n' + NUISANCE_CSS;
     const appearance = window.XVThemes ? window.XVThemes.getState() : { theme: 'dark', accent: '' };
     window.voidAPI.openBrowser(Object.assign({

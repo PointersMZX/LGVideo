@@ -76,6 +76,25 @@
     $('user-avatar-btn').hidden = IS_ANDROID;
   }
 
+  // ★12-09 三次轮：资料页「撤回/保存」两按钮所需的状态
+  let profileDraft = null; // 进入资料页时的快照（撤回基准）
+  let pendingAvatar = '';  // 本次会话选中的新头像，待「保存」才落盘
+
+  function snapshotProfile() {
+    const u = currentProfile();
+    profileDraft = { username: u.username, signature: u.signature, avatar: u.avatar };
+    pendingAvatar = '';
+  }
+
+  // 仅更新资料页头像预览（不落盘；fillUserForm 会从已保存数据重设）
+  function previewAvatar(url) {
+    const ae = $('user-avatar-edit');
+    ae.classList.toggle('placeholder', !url);
+    ae.style.backgroundImage = url ? `url(${url})` : 'none';
+    ae.style.backgroundSize = 'cover';
+    ae.textContent = '';
+  }
+
   async function compressAvatar(filePath) {
     return new Promise((resolve) => {
       const img = new Image();
@@ -99,6 +118,7 @@
     const card = $('user-card');
     card.addEventListener('click', () => {
       fillUserForm();
+      snapshotProfile();
       $('settings-main').hidden = true;
       $('user-page').hidden = false;
     });
@@ -117,15 +137,26 @@
       }
     };
 
-    let nameTimer = null;
-    $('user-username').addEventListener('input', () => {
-      clearTimeout(nameTimer);
-      nameTimer = setTimeout(() => saveUser({ username: $('user-username').value.trim() || 'admin' }), 400);
+    // ★12-09 三次轮：用户要求「撤回、保存」两个按钮避免误操作。
+    // 输入即时反映到界面但不落盘；「保存」才写盘，「撤回」回到进入本页时的快照。
+    $('user-save-btn').addEventListener('click', async () => {
+      const patch = {
+        username: $('user-username').value.trim() || 'admin',
+        signature: $('user-signature').value,
+      };
+      if (pendingAvatar) patch.avatar = pendingAvatar;
+      await saveUser(patch);
+      snapshotProfile();
+      fillUserForm();
+      renderUserCard();
+      showToast('资料已保存', 'success');
     });
-    let sigTimer = null;
-    $('user-signature').addEventListener('input', () => {
-      clearTimeout(sigTimer);
-      sigTimer = setTimeout(() => saveUser({ signature: $('user-signature').value }), 400);
+    $('user-revert-btn').addEventListener('click', () => {
+      $('user-username').value = profileDraft ? profileDraft.username : '';
+      $('user-signature').value = profileDraft ? profileDraft.signature : '';
+      pendingAvatar = '';
+      fillUserForm();
+      showToast('已撤回修改', 'info');
     });
 
     $('user-avatar-btn').addEventListener('click', async () => {
@@ -133,9 +164,9 @@
       if (!filePath) return;
       const dataURL = await compressAvatar(filePath);
       if (!dataURL) { showToast('头像读取失败', 'error'); return; }
-      await saveUser({ avatar: dataURL });
-      fillUserForm();
-      showToast('头像已更新', 'success');
+      pendingAvatar = dataURL; // 只改预览，等「保存」才落盘
+      previewAvatar(dataURL);
+      showToast('已选择头像，点「保存」生效', 'info');
     });
   }
 

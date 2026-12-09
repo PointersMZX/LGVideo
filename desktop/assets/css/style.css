@@ -137,7 +137,7 @@ html {
     left: 0;
     right: 0;
     height: 38px;
-    z-index: 11001; /* 最高层：窗口控制按钮（最小化/关闭）必须能穿透任何整屏遮罩（auth-overlay 11000）被点到 */
+    z-index: 13000; /* 最高层：窗口控制按钮（最小化/关闭）必须穿透任何整屏遮罩与弹窗（auth-overlay 11000 / modal-overlay 11500）被点到 */
     display: flex;
     align-items: center;
     border-bottom: 1px solid var(--outline-variant);
@@ -1398,7 +1398,7 @@ html[data-theme="light"] #loading-overlay {
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 10000;
+    z-index: 11500; /* 高于 auth-overlay(11000)：dev 激活/账号确认等弹窗必须浮在整屏首启页之上（★12-09 三次轮：原先 10000 被整屏首启页压住，手机上看不到窗口只剩键盘弹出） */
     animation: modal-fade-in 0.25s ease-out;
 }
 
@@ -1545,7 +1545,7 @@ html[data-theme="light"] #loading-overlay {
     visibility: hidden;
     transition: opacity var(--dur-short) var(--ease-emphasized),
         transform var(--dur-short) var(--ease-emphasized);
-    z-index: 10001;
+    z-index: 12000; /* toast：高于 auth-overlay(11000)，首启页上的提示要可见 */
     pointer-events: none;
     box-shadow: var(--elev-2);
 }
@@ -2715,6 +2715,14 @@ input[type="color"] {
 
 .field-group input:disabled {
     opacity: 0.6;
+}
+
+/* 资料页「撤回/保存」（★12-09 三次轮：显式保存，防误操作） */
+.user-profile-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 14px;
 }
 
 /* 多徽章并列（用户卡/权限节预览共用） */

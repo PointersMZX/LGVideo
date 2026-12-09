@@ -566,6 +566,11 @@
                             <input type="text" id="user-username" class="field-input" placeholder="用户名" maxlength="20">
                             <label class="field-label">个性签名</label>
                             <textarea id="user-signature" class="field-input" rows="3" placeholder="个性签名（可选）" maxlength="120"></textarea>
+                            <!-- ★12-09 三次轮：输入即时反映到界面但不落盘，须点「保存」生效；「撤回」回到进入本页时的状态 -->
+                            <div class="user-profile-actions">
+                                <button id="user-revert-btn" class="secondary-button small" type="button">撤回</button>
+                                <button id="user-save-btn" class="action-button compact small" type="button">保存</button>
+                            </div>
                             <!-- ★12-09 二次拍板：账号相关（登录状态/切换/删除/新建）已全部迁到「账号管理」独立子页，此处只留个人资料 -->
                         </div>
                     </section>
