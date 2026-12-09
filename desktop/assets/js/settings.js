@@ -70,8 +70,8 @@
     $('user-avatar-edit').textContent = u.avatar ? '' : (u.username || 'L').slice(0, 1).toUpperCase();
     $('user-username').value = u.username;
     $('user-signature').value = u.signature;
-    $('user-account-name').textContent = (window.XVAuth && window.XVAuth.current())
-      ? window.XVAuth.current().account : '（未登录）';
+    // ★12-09 二次拍板：账号名归属「账号管理」子页，资料页不再显示（原 #user-account-name 已删，
+    // 未同步会在此抛 null.textContent，并中断后续账号列表渲染）
     $('avatar-hint').textContent = IS_ANDROID ? '当前平台不支持头像自传' : '';
     $('user-avatar-btn').hidden = IS_ANDROID;
   }
@@ -454,15 +454,11 @@
           apply.className = 'secondary-button small';
           apply.textContent = '申请 VIP';
           apply.addEventListener('click', async () => {
-            // 发送申请邮件是用户动作（shell.openExternal 唤起邮件客户端；location.href 会被 will-navigate 拦截，必须走 openExternalLink）；同时核对数据文件名单，命中即授权
-            const mailto = 'mailto:' + PERM.VIP_APPLY_EMAIL +
-              '?subject=' + encodeURIComponent('VIP 申请 - ' + a.account) +
-              '&body=' + encodeURIComponent('账号：' + a.account + '\n申请 VIP 名额。');
-            if (window.voidAPI && window.voidAPI.openExternalLink) window.voidAPI.openExternalLink(mailto);
-            else window.open(mailto, '_blank');
+            // ★12-09 二次拍板：发邮件是用户自己的动作，应用内不代做——原先 shell.openExternal('mailto:')
+            // 在无默认邮件客户端的机器上会被浏览器接走、误开新标签页。点「申请」只核对线上名单。
             const r = await window.XVAuth.matchVip();
-            if (r.ok) showToast(a.perms.vip ? '已在 VIP 名单' : '未在当期名单，邮件申请后等下轮轮换', a.perms.vip ? 'success' : 'info');
-            else showToast('名单不可用：' + r.reason, 'error');
+            if (!r.ok) { showToast('名单暂不可用：' + r.reason, 'error'); return; }
+            showToast(a.perms.vip ? '已在 VIP 名单，权限已生效' : '未在当期名单，下轮轮换后再申请', a.perms.vip ? 'success' : 'info');
             renderPerms();
             renderUserCard();
           });
@@ -506,22 +502,109 @@
     });
   }
 
-  // ---------- 账号操作（资料内页：退出登录/添加账号；★12-07） ----------
-  function initAccountOps() {
-    if (!window.XVAuth) return;
-    const logout = $('user-logout-btn');
-    logout.addEventListener('click', async () => {
-      window.XVAuth.logout();
-      renderUserCard();
-      if (window.__lgvRenderPerms) window.__lgvRenderPerms();
-      showToast('已退出登录', 'success');
-      setTimeout(() => {
-        window.XVAuth.startLogin();
-      }, 600);
+  // ---------- 账号管理子页（★12-09 二次拍板：与用户资料彻底分离） ----------
+  // 账号列表：当前登录账号打「当前登录」标记；其余显示 切换 / 删除
+  function renderAccountList() {
+    const list = $('account-list');
+    if (!list || !window.XVAuth) return;
+    list.innerHTML = '';
+    const all = window.XVAuth.accountList();
+    const cur = window.XVAuth.current();
+    if (!all.length) {
+      const p = document.createElement('p');
+      p.className = 'about-text small';
+      p.textContent = '尚无账号，先创建新账号。';
+      list.appendChild(p);
+    }
+    for (const acc of all) {
+      const isCurrent = !!(cur && cur.account === acc.account);
+      const row = document.createElement('div');
+      row.className = 'account-row' + (isCurrent ? ' current' : '');
+      const main = document.createElement('span');
+      main.className = 'account-main';
+      const name = document.createElement('span');
+      name.className = 'account-username';
+      name.textContent = acc.username || acc.account;
+      const sub = document.createElement('span');
+      sub.className = 'account-sub';
+      sub.textContent = acc.account + (isCurrent ? '　● 当前登录' : '　未登录');
+      main.appendChild(name);
+      main.appendChild(sub);
+      const actions = document.createElement('div');
+      actions.className = 'account-actions';
+      if (isCurrent) {
+        const out = document.createElement('button');
+        out.className = 'secondary-button small';
+        out.textContent = '退出登录';
+        out.addEventListener('click', () => {
+          window.XVAuth.logout();
+          renderUserCard();
+          renderAccountList();
+          if (window.__lgvRenderPerms) window.__lgvRenderPerms();
+          showToast('已退出登录', 'success');
+          setTimeout(() => window.XVAuth.startLogin(), 600);
+        });
+        actions.appendChild(out);
+      } else {
+        const sw = document.createElement('button');
+        sw.className = 'secondary-button small';
+        sw.textContent = '切换';
+        sw.addEventListener('click', () => openAccountConfirm(acc.account, 'switch'));
+        actions.appendChild(sw);
+        const del = document.createElement('button');
+        del.className = 'danger-button small';
+        del.textContent = '删除';
+        del.addEventListener('click', () => openAccountConfirm(acc.account, 'delete'));
+        actions.appendChild(del);
+      }
+      row.appendChild(main);
+      row.appendChild(actions);
+      list.appendChild(row);
+    }
+    const cardStatus = $('accounts-card-status');
+    if (cardStatus) cardStatus.textContent = all.length + ' 个账号' + (cur ? ' · 当前 ' + cur.account : ' · 未登录');
+  }
+
+  // 账号操作确认弹窗（切换=验密码；删除=账号+密码双字段核对）
+  let acfState = null;
+  function openAccountConfirm(account, mode) {
+    const isDelete = mode === 'delete';
+    acfState = { account, mode };
+    $('account-confirm-title').textContent = isDelete ? '删除账号' : '切换账号';
+    $('account-confirm-desc').textContent = isDelete
+      ? '删除「' + account + '」后不可恢复。请输入该账号的账号与密码核对。'
+      : '切换到「' + account + '」。请输入该账号的密码。';
+    $('acf-account').value = account;
+    $('acf-account').disabled = !isDelete;
+    $('acf-password').value = '';
+    $('acf-confirm').textContent = isDelete ? '确认删除' : '确认切换';
+    $('acf-error').hidden = true;
+    $('account-confirm-modal').style.display = 'flex';
+    setTimeout(() => $('acf-password').focus(), 60);
+  }
+  function closeAccountConfirm() {
+    $('account-confirm-modal').style.display = 'none';
+    acfState = null;
+  }
+
+  function initAccountsPage() {
+    const entry = $('accounts-card');
+    if (!entry || !window.XVAuth) return;
+    entry.addEventListener('click', () => {
+      $('user-page').hidden = true;
+      $('perms-page').hidden = true;
+      $('settings-main').hidden = true;
+      $('accounts-page').hidden = false;
+      renderAccountList();
     });
-    const addBtn = $('user-add-account-btn');
+    $('accounts-page-back').addEventListener('click', () => {
+      $('accounts-page').hidden = true;
+      $('settings-main').hidden = false;
+      if (window.__lgvRenderPerms) window.__lgvRenderPerms();
+    });
+    // 新建账号 inline 表单
     const form = $('newacc-form');
-    addBtn.addEventListener('click', () => {
+    $('account-add-btn').addEventListener('click', () => {
       form.hidden = !form.hidden;
       if (!form.hidden) {
         $('na-username').value = '';
@@ -545,9 +628,42 @@
       form.hidden = true;
       fillUserForm();
       renderUserCard();
+      renderAccountList();
       if (window.__lgvRenderPerms) window.__lgvRenderPerms();
       showToast('已创建并登入 ' + r.account.account, 'success');
     });
+    // 确认弹窗
+    $('acf-cancel').addEventListener('click', closeAccountConfirm);
+    $('account-confirm-modal').addEventListener('click', (e) => {
+      if (e.target === $('account-confirm-modal')) closeAccountConfirm();
+    });
+    const doConfirm = () => {
+      const s = acfState;
+      if (!s) return;
+      const acc = $('acf-account').value.trim();
+      const pwd = $('acf-password').value;
+      if (s.mode === 'delete') {
+        const r = window.XVAuth.removeAccount(acc, pwd);
+        if (!r.ok) { $('acf-error').textContent = r.err; $('acf-error').hidden = false; return; }
+        closeAccountConfirm();
+        renderUserCard();
+        renderAccountList();
+        if (window.__lgvRenderPerms) window.__lgvRenderPerms();
+        showToast('已删除账号 ' + acc, 'success');
+        if (r.loggedOut) setTimeout(() => window.XVAuth.startLogin(), 600);
+        return;
+      }
+      const r = window.XVAuth.switchAccount(acc, pwd);
+      if (!r.ok) { $('acf-error').textContent = r.err; $('acf-error').hidden = false; return; }
+      closeAccountConfirm();
+      fillUserForm();
+      renderUserCard();
+      renderAccountList();
+      if (window.__lgvRenderPerms) window.__lgvRenderPerms();
+      showToast('已切换到 ' + acc, 'success');
+    };
+    $('acf-confirm').addEventListener('click', doConfirm);
+    $('acf-password').addEventListener('keydown', (e) => { if (e.key === 'Enter') doConfirm(); });
   }
 
   // ---------- 对外 ----------
@@ -558,6 +674,8 @@
     refreshUser() {
       renderUserCard();
       if (!$('user-page').hidden) fillUserForm();
+      const ap = $('accounts-page');
+      if (ap && !ap.hidden) renderAccountList();
       if (window.__lgvRenderPerms) window.__lgvRenderPerms();
     },
     async init() {
@@ -572,7 +690,7 @@
       initUpdate();
       initPermsPage();
       initPerms();
-      initAccountOps();
+      initAccountsPage();
       // ★12-07 账号系统：迁移旧数据 + 渠道判定 + 首启引导/登录/冷启自动登入
       if (window.XVAuth) {
         await window.XVAuth.init(settings);

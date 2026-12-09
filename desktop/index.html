@@ -443,6 +443,17 @@
                         </span>
                         <span class="page-actions" style="flex-shrink:0">›</span>
                     </button>
+
+                    <!-- 账号管理入口卡（★12-09 二次拍板：账号管理与用户资料分离，整卡点击进入子页） -->
+                    <button class="user-card glass-card hoverable" id="accounts-card" type="button">
+                        <span class="user-meta">
+                            <span class="user-name-row">
+                                <span class="user-name">账号管理</span>
+                            </span>
+                            <span class="user-status" id="accounts-card-status">点击进入</span>
+                        </span>
+                        <span class="page-actions" style="flex-shrink:0">›</span>
+                    </button>
                 </div>
 
                 <!-- 权限子页（点权限入口卡进入；四权限状态/激活/14 天窗/VIP 申请） -->
@@ -464,9 +475,72 @@
                                 <span class="info-label">当前徽章</span>
                                 <span id="perm-badge-preview" class="user-badge-row" style="gap: 6px;"></span>
                             </div>
-                            <div class="about-text small">权限随账号保存。Alpha / Beta 激活密码每期更换，每次激活有效 <strong>14 天</strong>，到期后输入新密码重新激活；换密码不丢已激活权限。VIP 需邮件申请（满群 21 天活跃，每月 10 位轮换）。</div>
+                            <div class="about-text small">权限随账号保存。Alpha / Beta 激活密码每期更换，每次激活有效 <strong>14 天</strong>，到期后输入新密码重新激活；换密码不丢已激活权限。VIP 点「申请 VIP」即时核对名单（满群 21 天活跃，每月 10 位轮换）；邮件申请由用户自行发送，应用内不代做。</div>
                         </div>
                     </section>
+                </div>
+
+                <!-- 账号管理子页（★12-09 二次拍板：登录状态/切换/删除/新建；与用户资料分离） -->
+                <div id="accounts-page" class="settings-cards" hidden>
+                    <div class="page-head" style="padding: 0 0 8px;">
+                        <button id="accounts-page-back" class="nav-button" data-tooltip="返回设置">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="19" y1="12" x2="5" y2="12"></line>
+                                <polyline points="12 19 5 12 12 5"></polyline>
+                            </svg>
+                        </button>
+                        <div class="page-title">账号管理</div>
+                    </div>
+                    <section class="settings-card glass-card" id="card-accounts">
+                        <div class="card-body">
+                            <div class="info-row">
+                                <span class="info-label">新建账号</span>
+                                <button id="account-add-btn" class="secondary-button small">创建新账号</button>
+                            </div>
+                            <!-- 创建新账号（inline；创建后以新账号登入） -->
+                            <div id="newacc-form" class="newacc-form" hidden>
+                                <label class="field-label">用户名</label>
+                                <input type="text" id="na-username" class="field-input" placeholder="用户名（不限）" maxlength="20">
+                                <label class="field-label">账号</label>
+                                <input type="text" id="na-account" class="field-input" placeholder="小写字母和数字（3-20 位）" maxlength="20">
+                                <label class="field-label">密码</label>
+                                <input type="password" id="na-password" class="field-input" placeholder="密码（不能含中文）" maxlength="64">
+                                <p id="na-error" class="auth-error" hidden></p>
+                                <div class="lib-editor-actions">
+                                    <button id="na-cancel" class="secondary-button">取消</button>
+                                    <button id="na-save" class="action-button compact">创建并登入</button>
+                                </div>
+                            </div>
+                            <div id="account-list" class="account-list"></div>
+                            <div class="about-text small">账号数据保存在本机。切换账号需输入该账号密码；删除账号须同时核对账号与密码，删除当前登录账号会一并退出登录。</div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- 账号操作确认弹窗（切换/删除共用；删除需账号+密码双字段核对） -->
+                <div id="account-confirm-modal" class="modal-overlay" style="display: none;">
+                    <div class="modal-content glass-card">
+                        <div class="modal-header">
+                            <h3 id="account-confirm-title">确认</h3>
+                        </div>
+                        <div class="modal-body">
+                            <p class="about-text small" id="account-confirm-desc"></p>
+                            <div class="field-group">
+                                <label class="field-label">账号</label>
+                                <input type="text" id="acf-account" class="field-input" placeholder="账号" maxlength="20" autocomplete="off">
+                            </div>
+                            <div class="field-group">
+                                <label class="field-label">密码</label>
+                                <input type="password" id="acf-password" class="field-input" placeholder="该账号密码" maxlength="64" autocomplete="off">
+                            </div>
+                            <p id="acf-error" class="auth-error" hidden></p>
+                            <div class="lib-editor-actions">
+                                <button id="acf-cancel" class="secondary-button">取消</button>
+                                <button id="acf-confirm" class="action-button compact">确定</button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- 用户资料内页（点用户卡片进入） -->
@@ -492,30 +566,7 @@
                             <input type="text" id="user-username" class="field-input" placeholder="用户名" maxlength="20">
                             <label class="field-label">个性签名</label>
                             <textarea id="user-signature" class="field-input" rows="3" placeholder="个性签名（可选）" maxlength="120"></textarea>
-                            <!-- ★12-07 账号操作（多账号/退出登录；退出后回登录页，冷启不再自动登入） -->
-                            <div class="info-row" style="margin-top: 12px;">
-                                <span class="info-label">账号</span>
-                                <span id="user-account-name" class="about-text small"></span>
-                                <button id="user-logout-btn" class="secondary-button small">退出登录</button>
-                            </div>
-                            <div class="info-row">
-                                <span class="info-label">多账号</span>
-                                <button id="user-add-account-btn" class="secondary-button small">添加账号</button>
-                            </div>
-                            <!-- 创建新账号（inline；创建后以新账号登入） -->
-                            <div id="newacc-form" class="newacc-form" hidden>
-                                <label class="field-label">用户名</label>
-                                <input type="text" id="na-username" class="field-input" placeholder="用户名（不限）" maxlength="20">
-                                <label class="field-label">账号</label>
-                                <input type="text" id="na-account" class="field-input" placeholder="小写字母和数字（3-20 位）" maxlength="20">
-                                <label class="field-label">密码</label>
-                                <input type="password" id="na-password" class="field-input" placeholder="密码（不能含中文）" maxlength="64">
-                                <p id="na-error" class="auth-error" hidden></p>
-                                <div class="lib-editor-actions">
-                                    <button id="na-cancel" class="secondary-button">取消</button>
-                                    <button id="na-save" class="action-button compact">创建并登入</button>
-                                </div>
-                            </div>
+                            <!-- ★12-09 二次拍板：账号相关（登录状态/切换/删除/新建）已全部迁到「账号管理」独立子页，此处只留个人资料 -->
                         </div>
                     </section>
                 </div>

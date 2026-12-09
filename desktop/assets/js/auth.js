@@ -225,27 +225,25 @@
     return info;
   }
 
-  /** 徽章组合（规格）：
-   *  dev=Root 紫 + 任一单权限并排（优先级 alpha>beta>vip，其余不参与）
-   *  alpha+beta+vip 或 alpha/beta+vip = SVIP 金；alpha+beta = MAX 红；否则单权限色标 */
+  /** 徽章组合（规格 2.txt，★12-09 二次拍板）：
+   *  dev 激活时：Root 紫 + 其余所有已激活权限各一枚并排排放，完全不合并
+   *    （原实现 dev 分支只补一枚 alpha，导致 dev+Beta 时 Beta 不显示，已修）
+   *  非 dev 时按合并设定组合：alpha/beta+vip=SVIP 金；alpha+beta=MAX 红；否则单权限色标 */
   function badgeList(a) {
     const has = (l) => permLive(a, l);
-    const out = [];
     if (has('dev')) {
-      out.push('Root');
-      if (has('alpha')) out.push('Alpha');
-      else if (has('beta')) out.push('Beta');
-      else if (has('vip')) out.push('VIP');
-    } else if (has('vip') && (has('alpha') || has('beta'))) {
-      out.push('SVIP');
-    } else if (has('alpha') && has('beta')) {
-      out.push('MAX');
-    } else {
+      const out = ['Root'];
       if (has('alpha')) out.push('Alpha');
       if (has('beta')) out.push('Beta');
       if (has('vip')) out.push('VIP');
+      return out;
     }
-    return out;
+    if (has('vip') && (has('alpha') || has('beta'))) return ['SVIP'];
+    if (has('alpha') && has('beta')) return ['MAX'];
+    if (has('alpha')) return ['Alpha'];
+    if (has('beta')) return ['Beta'];
+    if (has('vip')) return ['VIP'];
+    return [];
   }
 
   function renderBadges(el) {
@@ -300,6 +298,35 @@
   function logout() {
     state.current = null;
     persist();
+  }
+
+  // ═══════════════ 账号管理（★12-09 二次拍板：账号管理独立子页） ═══════════════
+
+  /** 切换账号：验目标账号的密码 → 成为当前登录态并写 lastLogin（冷启自动登入随之切换） */
+  function switchAccount(accountName, password) {
+    const a = state.accounts.find((x) => x.account === String(accountName).trim());
+    if (!a) return { ok: false, err: '账号不存在' };
+    if (state.current && state.current.account === a.account) return { ok: false, err: '该账号已处于登录状态' };
+    if (!a.passHash) return { ok: false, err: '该账号未设置密码，无法切换' };
+    if (fingerprint(a.passSalt, password) !== a.passHash) return { ok: false, err: '密码不正确' };
+    state.current = a;
+    _settings = saveSettingsRaw({ remembered: a.account }, true);
+    persist();
+    return { ok: true, account: a };
+  }
+
+  /** 删除账号：须核对该账号的账号 + 密码双字段（★12-09 二次拍板，防误删/防拿错账号）。
+   *  删的若是当前登录账号，返回 loggedOut=true，调用方须回登录页。 */
+  function removeAccount(accountName, password) {
+    const a = state.accounts.find((x) => x.account === String(accountName).trim());
+    if (!a) return { ok: false, err: '账号不存在' };
+    if (!a.passHash) return { ok: false, err: '该账号未设置密码，无法校验身份' };
+    if (fingerprint(a.passSalt, password) !== a.passHash) return { ok: false, err: '账号或密码不正确' };
+    const wasCurrent = !!(state.current && state.current.account === a.account);
+    state.accounts = state.accounts.filter((x) => x.account !== a.account);
+    if (wasCurrent) state.current = null; // persist(writeLastLogin=true) 会把 lastLogin 抹空 → 下次进登录页
+    persist();
+    return { ok: true, loggedOut: wasCurrent, remain: state.accounts.length };
   }
 
   async function activate(level, code) {
@@ -601,6 +628,8 @@
     logout,
     login,
     createAccount,
+    switchAccount,
+    removeAccount,
     persist,
     badges: () => (state.current ? badgeList(state.current) : []),
     renderBadges,

@@ -2639,6 +2639,84 @@ input[type="color"] {
     flex-shrink: 0;
 }
 
+/* 账号管理子页：账号行（当前登录高亮） */
+.account-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.account-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface-high);
+    border: 1px solid var(--outline-variant);
+    border-radius: var(--shape-md);
+    padding: 10px 14px;
+}
+
+.account-row.current {
+    border-color: var(--primary);
+}
+
+.account-row .account-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.account-row .account-username {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--on-surface);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.account-row .account-sub {
+    font-size: 12px;
+    color: var(--on-surface-variant);
+}
+
+.account-row .account-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+/* 危险操作按钮（删除账号） */
+.danger-button {
+    padding: 7px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #ff6b6b;
+    background: transparent;
+    border: 1px solid rgba(255, 107, 107, 0.45);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.danger-button:hover {
+    background: rgba(255, 107, 107, 0.12);
+}
+
+/* 弹窗内字段组 */
+.field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 10px;
+}
+
+.field-group input:disabled {
+    opacity: 0.6;
+}
+
 /* 多徽章并列（用户卡/权限节预览共用） */
 .user-badge-row {
     display: inline-flex;

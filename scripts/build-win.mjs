@@ -93,6 +93,14 @@ for (const outName of ['win-64', 'win7-64']) {
     if (!KEEP_LOCALES.includes(name)) rmSync(join(localesDir, f))
   }
   console.log(`${outName}: locales 精简为 ${KEEP_LOCALES.join('/')}（${readdirSync(localesDir).length} 个）`)
+
+  // Chromium 许可文件：纯文本法律文档，运行时完全不读，9MB 纯冗余（体积压到 180MB 的主要手段）
+  const licenses = join(releaseDir, outName, 'LICENSES.chromium.html')
+  if (existsSync(licenses)) {
+    const mb = (statSync(licenses).size / 1048576).toFixed(1)
+    rmSync(licenses)
+    console.log(`${outName}: 已删 LICENSES.chromium.html（-${mb}MB）`)
+  }
 }
 
 // 体积压缩：dxcompiler/dxil 裁剪（仅当 Electron 发行版携带时；swiftshader 兜底保留）
