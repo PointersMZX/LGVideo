@@ -540,7 +540,7 @@
         const pnext = $('auth-perms-next');
         pnext.onclick = async () => {
           if (!permStepPass()) return;
-          await matchVip().catch(() => {});
+          // ★12-10 修 VIP 误自动激活：首启建号/激活完成不再自动 matchVip 提权，VIP 仅由用户主动「核对/申请」授予
           closeAuth();
           refreshAccountUI();
         };
@@ -570,7 +570,7 @@
     const doLogin = () => {
       const r = login($('auth-login-account').value, $('auth-login-password').value, $('auth-remember').checked);
       if (!r.ok) { authError('auth-login', r.err); return; }
-      matchVip().catch(() => {});
+      // ★12-10：登录不再自动 matchVip 提权（VIP 仅由用户主动申请/核对授予）
       closeAuth();
       refreshAccountUI();
     };
@@ -591,7 +591,7 @@
       if (a) {
         state.current = a;
         persist();
-        await matchVip().catch(() => {});
+        // ★12-10：冷启自动登入不再自动 matchVip 提权（VIP 仅由用户主动申请/核对授予）
         refreshAccountUI();
         return;
       }
