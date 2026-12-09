@@ -558,9 +558,9 @@
         newTab();
       }
 
-      // Android：浏览器默认即开（恢复既有会话或打开起始页，无引导卡）；控制行「打开浏览器」随时恢复
+      // ★12-09 用户拍板：内嵌浏览器改为手动打开——删掉初始化自动打开（它触发时机早于 auth-modal
+      // 打开、守卫拦不住，且 BrowserActivity 独立 Activity 会盖过整屏首启账号页）；「打开浏览器」按钮手动随时恢复
       if (NATIVE_BROWSER) {
-        openNativeBrowser({ resume: true, url: settings.browser.startUrl || 'https://v.qq.com' });
         refreshSessionCard();
         const openBtn = document.getElementById('android-browser-open');
         if (openBtn) openBtn.addEventListener('click', () => {
