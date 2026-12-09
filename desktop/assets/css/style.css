@@ -137,7 +137,7 @@ html {
     left: 0;
     right: 0;
     height: 38px;
-    z-index: 100;
+    z-index: 11001; /* 最高层：窗口控制按钮（最小化/关闭）必须能穿透任何整屏遮罩（auth-overlay 11000）被点到 */
     display: flex;
     align-items: center;
     border-bottom: 1px solid var(--outline-variant);
@@ -2446,12 +2446,20 @@ input[type="color"] {
     gap: 10px;
 }
 
+/* ═══════════════ 通用：[hidden] 必须真隐藏 ═══════════════
+   作者样式的 display:flex/grid 会覆盖 UA 默认的 [hidden]{display:none}，
+   导致 hidden 面板照样渲染（★12-09 整屏登录页三面板横排、子页平铺同根因） */
+[hidden] {
+    display: none !important;
+}
+
 /* ═══════════════ 账号系统与权限（★12-09 整屏独立登录页 + 权限子页） ═══════════════ */
 /* 整屏登录页：不透明底彻底盖住主界面，品牌区（logo+名称）居上，表单居中 */
 .auth-overlay {
     position: fixed;
-    inset: 0;
-    z-index: 11000; /* 压过 update-prompt（10000） */
+    /* 桌面端避开顶栏：titlebar（38px）层级更高以便点到窗口控制按钮，登录页从顶栏下方开始，不露主界面 */
+    inset: 38px 0 0 0;
+    z-index: 11000; /* 压过 bottom-nav(1200)/loading-overlay(1000)：整屏登录页不得露出主界面底栏 */
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -2674,6 +2682,7 @@ input[type="color"] {
 }
 
 .platform-android .auth-overlay {
+    inset: 0; /* Android 无自定义顶栏，登录页保持整屏 */
     padding: 16px;
 }
 
