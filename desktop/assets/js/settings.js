@@ -176,17 +176,8 @@
       $('about-version').textContent = 'v' + await window.voidAPI.getVersion();
     } catch (e) {}
 
-    // 许可协议弹窗（关于页按钮 + 首启未同意）
-    const pactModal = $('pact-modal');
-    const openPact = () => { pactModal.style.display = 'flex'; };
-    $('pact-open-button').addEventListener('click', openPact);
-    $('pact-ok').addEventListener('click', async () => {
-      pactModal.style.display = 'none';
-      await save({ agreedPact: true });
-    });
-    window.XVPact = { open: openPact, needed: () => !settings.agreedPact };
-
-    // 链接外跳（外链走系统浏览器）
+    // ★12-09 三次轮：删除全部开源协议内容（pact-modal/许可协议入口/首启同意检查）
+    // 关于页描述=应用版本号 + 简短介绍；链接外跳（外链走系统浏览器）
     document.querySelectorAll('.link-open').forEach(a => {
       a.addEventListener('click', (ev) => {
         ev.preventDefault();
@@ -730,8 +721,6 @@
         renderUserCard();
         if (window.__lgvRenderPerms) window.__lgvRenderPerms();
       }
-      // 首启许可协议（在账号层之后弹，避免被登录层盖住）
-      if (!settings.agreedPact) window.XVPact.open();
     },
     refresh: (s) => { settings = s; },
   };

@@ -103,7 +103,6 @@ const DEFAULT_SETTINGS = {
   ],
   dramaSites: [], // 第三方导航：默认清空（维护者要求）
   // 更新渠道固定 GitHub（Gitee 已完整移除）
-  agreedPact: false,
 };
 
 const getSettings = () => {

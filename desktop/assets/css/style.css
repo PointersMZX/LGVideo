@@ -1476,35 +1476,6 @@ html[data-theme="light"] #loading-overlay {
     box-shadow: var(--elev-1);
 }
 
-/* 许可协议弹窗 */
-.pact-content {
-    width: 520px;
-}
-
-.pact-content h2 {
-    font-size: 21px;
-    font-weight: 600;
-    margin-bottom: 12px;
-    color: var(--on-surface);
-}
-
-.pact-text {
-    max-height: 42vh;
-    overflow-y: auto;
-    font-size: 12.5px;
-    color: var(--on-surface-variant);
-    line-height: 1.7;
-    margin-bottom: 16px;
-}
-
-.pact-text p {
-    margin-bottom: 8px;
-}
-
-.pact-text a {
-    color: var(--primary);
-}
-
 @keyframes modal-fade-in {
     from {
         opacity: 0;
