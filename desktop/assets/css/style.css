@@ -1957,6 +1957,12 @@ html[data-theme="light"] #loading-overlay {
 .user-name {
     font-size: 16px;
     font-weight: 600;
+    /* ★12-11：用户名不竖排断行（Android 窄宽下长用户名"极星Pointers"曾被挤成"极星/Pointers"两行），
+       超长走省略号；作为 name-row 的 flex 项须 min-width:0 才允许收缩 */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
 }
 
 .user-badge {
@@ -1969,6 +1975,7 @@ html[data-theme="light"] #loading-overlay {
 }
 
 .user-status {
+    display: block; /* ★12-11：状态独占用户名下方一行（用户名/状态上下两行，不再横排挤压导致用户名竖排） */
     font-size: 12px;
     color: var(--on-surface-variant);
     margin-top: 3px;
