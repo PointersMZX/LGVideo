@@ -1946,6 +1946,11 @@ html[data-theme="light"] #loading-overlay {
 .user-meta {
     flex: 1;
     min-width: 0;
+    /* ★12-12：用户名 / 徽章 / 状态三行纵向排列——原先徽章与用户名同行（user-name-row），
+       4 个徽章把长用户名挤成「极星Poin…」；拆成独立行后用户名可完整显示 */
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
 }
 
 .user-name-row {
