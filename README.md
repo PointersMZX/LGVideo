@@ -65,4 +65,4 @@ LGVideo/
 
 ## 版权
 
-Copyright © 2026 LG Video (PointersMZX) All Rights Reserved
+Copyright © 2026 LGVideo All Rights Reserved
