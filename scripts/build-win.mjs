@@ -17,7 +17,6 @@ import { join } from 'node:path'
 
 const base = process.cwd()
 const tmpBase = join(base, '.build-tmp')
-const releaseDir = join(base, 'release')
 const PKG = join(base, 'package.json')
 
 function run(cmd, args) {
@@ -38,6 +37,9 @@ function copyTree(src, dst) {
 }
 
 const origPkg = readFileSync(PKG, 'utf-8')
+const version = JSON.parse(origPkg).version
+// 产物目录对齐 Pointers-BOX：release/v<版本>/（win-64、win7-64 与各安装包同目录）
+const releaseDir = join(base, 'release', 'v' + version)
 
 function buildVersion(electronVersion, outName) {
   console.log(`\n=== 构建 ${outName}（Electron ${electronVersion}）===`)

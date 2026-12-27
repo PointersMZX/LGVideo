@@ -13,7 +13,7 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 const version = pkg.version
 const electronVersion = JSON.parse(readFileSync(join(root, 'node_modules', 'electron', 'package.json'), 'utf8')).version
-const outDir = join(root, 'release')
+const outDir = join(root, 'release', 'v' + version)
 const tmpBase = join(root, '.build-tmp-linux')
 const sevenZip = 'D:\\7-Zip\\7z.exe'
 const mirrorBase = 'https://npmmirror.com/mirrors/electron'
@@ -104,10 +104,10 @@ if (existsSync(join(extractDir, 'electron'))) {
 // -f 用相对路径（GNU tar 会把带盘符冒号的路径误判为远程主机）
 const outName = `LGVideo_v${version}_linux-x64.tar.xz`
 const xzDir = 'D:\\Git\\mingw64\\bin'
-run(findGnuTar(), ['-Jcf', `release/${outName}`, '--mode=755', '--owner=0', '--group=0', '-C', extractDir.replace(/\\/g, '/'), '.'], {
+run(findGnuTar(), ['-Jcf', `release/v${version}/${outName}`, '--mode=755', '--owner=0', '--group=0', '-C', extractDir.replace(/\\/g, '/'), '.'], {
   cwd: root,
   env: { ...process.env, PATH: `${xzDir};${process.env.PATH ?? ''}` }
 })
 console.log(`[build-linux] ${outName}: ${statSync(join(outDir, outName)).size} bytes`)
 rmSync(tmpBase, { recursive: true, force: true })
-console.log(`[build-linux] 全部完成 → release/${outName}`)
+console.log(`[build-linux] 全部完成 → release/v${version}/${outName}`)

@@ -15,7 +15,7 @@ const desktopDir = join(root, 'desktop')
 const webStaging = join(root, 'android-web')
 const androidDir = join(root, 'android')
 const assetsPublic = join(androidDir, 'app', 'src', 'main', 'assets', 'public')
-const outDir = join(root, 'release')
+const outDir = join(root, 'release', 'v' + version)
 const mirrorInit = join(androidDir, 'mirror-init.gradle')
 const javaHome = process.env.JAVA_HOME_17 ?? 'D:\\java\\Java17'
 

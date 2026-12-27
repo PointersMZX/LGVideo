@@ -77,7 +77,7 @@ const env = {
   DEVECO_SDK_HOME: sdkHome,
   PATH: `${process.env.SystemRoot ?? 'C:\\Windows'}\\System32;${process.env.PATH ?? ''}`
 }
-const outDir = join(root, 'release')
+const outDir = join(root, 'release', 'v' + version)
 mkdirSync(outDir, { recursive: true })
 for (const old of ['signed', 'unsigned']) {
   rmSync(join(outDir, `LGVideo_v${version}_harmony-${old}.hap`), { force: true })
@@ -129,5 +129,5 @@ for (const { product, target, moduleDir, moduleName, suffix } of products) {
   rmSync(join(outDir, `LGVideo_v${version}_harmony-${suffix}-unsigned.hap`), { force: true })
   cpSync(hapSrc, outPath)
   const mb = Math.round((statSync(outPath).size / 1024 / 1024) * 10) / 10
-  console.log(`[build-harmony] 完成 → release/LGVideo_v${version}_harmony-${suffix}-${tag}.hap（${mb} MB）`)
+  console.log(`[build-harmony] 完成 → release/v${version}/LGVideo_v${version}_harmony-${suffix}-${tag}.hap（${mb} MB）`)
 }

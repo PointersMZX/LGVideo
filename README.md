@@ -38,7 +38,7 @@ LGVideo/
 ├── scripts/            各端构建脚本（Windows / Android / Linux / 鸿蒙）
 ├── .github/            macOS 产物 CI
 ├── icon/               应用图标资源
-└── release/            最终发布产物（安装目录 / 便携 7z / APK / 安装包 / 签名密钥）
+└── release/vX.X.X/     最终发布产物（安装目录 / 便携 7z / APK / 安装包 / 鸿蒙 HAP；keystore 在 release/keystore）
 ```
 
 ## 下载与安装
@@ -53,7 +53,7 @@ LGVideo/
 | Win7 兼容版 | `LGVideo_vX.X.X_win7`（安装目录）/ `LGVideo_vX.X.X_win7_Portable.7z`（便携版） | Win7（64 位） |
 | Android 版 | `LGVideo_vX.X.X_android.apk` | Android 手机 / 平板 |
 | Linux 版 | `LGVideo_vX.X.X_linux-x64.tar.xz` | Linux x64（解压后运行 `lgvideo`） |
-| macOS 版 | `LGVideo_vX.X.X_macos-x64.dmg` / `LGVideo_vX.X.X_macos-arm64.dmg` | macOS（Intel / Apple 芯片） |
+| macOS 版 | `LGVideo_vX.X.X_x64.dmg` / `LGVideo_vX.X.X_arm64.dmg` | macOS（Intel / Apple 芯片） |
 | 鸿蒙版 | `LGVideo_vX.X.X_harmony-phone.hap` / `LGVideo_vX.X.X_harmony-pc.hap` | HarmonyOS 5.0 及以上（需开发者签名后侧载） |
 
 - 便携版（7z）：解压即用，无需安装。
