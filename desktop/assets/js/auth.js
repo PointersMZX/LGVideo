@@ -1,13 +1,16 @@
-// auth.js — LGVideo 账号系统与权限体系（★12-07）
-// 规格：AI草稿2.txt（完整账号系统 + 权限体系）
-//   · 本地多账号（用户名不限 / 账号 [a-z0-9]3-20 / 密码禁中文，指纹=盐+SHA-256 不落明文）
-//   · 登录页：记住账号（预填）+ 冷启自动登入（lastLogin 免密直入）
+// auth.js — LGVideo 账号系统与权限体系（v1.2.1，对齐 Account-Offline 规范 v1.0）
+// 规格：D:\Agent\Account-Offline\SPEC.md
+//   · 本地多账号（用户名不限 / 账号 [a-z0-9]3-20 / 密码与密保答案不限字符·可含中文，
+//     指纹=盐+SHA-256 不落明文；中文走 UTF-8 编码，与英文同等处理）
+//   · 密保问题与账号找回（§1.5 规范新增：问题明文、答案独立盐指纹）
+//   · 字母头像（§1.6 规范新增：26 字母 + 预设色/R,G,B/#RRGGBB，默认红 A；桌面可传图片头像）
+//   · 登录页：记住账号（预填）+ 冷启自动登入（lastLogin 免密直入）+ 忘记密码入口
 //   · 权限四级（开发者 > Alpha > VIP > Beta）+ 组合徽章 Root/SVIP/MAX + 单权限色标
 //   · Alpha/Beta 激活：passwords.mcx（passwords 格式，PWS1 字段）当期密码验证，14 天激活窗
 //   · VIP：vip.mcx 名单匹配 account 命中即提权（每月轮换=发布新文件）
 //   · 安装版本含 -Alpha/-Beta 后缀 → 首启引导追加「激活权限」强制步骤
 // 远程件：https://api.pointers-box.cc.cd/key/{passwords,vip}.mcx（MCX v1 容器，LGVMCX 解码）
-// 数据全存 settings.json（双端同步）：accounts / lastLogin / remoteCache
+// 数据全存 settings.json（双端同步）：accounts / lastLogin / remembered / remoteCache
 ;(function initAuth() {
   'use strict';
 
@@ -16,6 +19,23 @@
   const VIP_APPLY_EMAIL = '466620751@qq.com';
   const PERM_WINDOW_DAYS = 14; // 每次激活权限时长
   const CACHE_KEY = 'lgv-account'; // 防闪变快存（最后登录账号名，themes.js 同款模式）
+
+  // 字母头像（§1.6）
+  const AVATAR_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const AVATAR_DEFAULT_LETTER = 'A';
+  const AVATAR_DEFAULT_COLOR = '红';
+  const AVATAR_PRESET_COLORS = [
+    { name: '红', value: '#e5484d' },
+    { name: '橙', value: '#f76b15' },
+    { name: '黄', value: '#d4a72c' },
+    { name: '绿', value: '#30a46c' },
+    { name: '青', value: '#12a594' },
+    { name: '蓝', value: '#3e82f7' },
+    { name: '紫', value: '#7c5cff' },
+    { name: '粉', value: '#e659a8' },
+    { name: '棕', value: '#9e6b4a' },
+    { name: '灰', value: '#8a8a8a' },
+  ];
 
   const PERM_ORDER = ['dev', 'alpha', 'vip', 'beta']; // 权限级别从高到低
   const PERM_LABEL = { dev: '开发者模式', alpha: 'Alpha', vip: 'VIP', beta: 'Beta' };
@@ -115,12 +135,51 @@
     return { dev: false, alpha: { active: false, activatedAt: 0 }, beta: { active: false, activatedAt: 0 }, vip: false };
   }
 
+  // ═══════════════ 字母头像（§1.6：字母 + 颜色，默认红 A） ═══════════════
+  function normalizeAvatarLetter(v) {
+    if (typeof v === 'string') {
+      const t = v.trim().toUpperCase();
+      if (/^[A-Z]$/.test(t)) return t;
+    }
+    return AVATAR_DEFAULT_LETTER;
+  }
+
+  // 颜色写法三选一：预设色名 / R,G,B（各 3 位 000-255）/ #RRGGBB
+  function isAvatarColorValid(v) {
+    if (typeof v !== 'string') return false;
+    const t = v.trim();
+    if (AVATAR_PRESET_COLORS.some((c) => c.name === t)) return true;
+    const rgb = /^(\d{3}),(\d{3}),(\d{3})$/.exec(t);
+    if (rgb) return [rgb[1], rgb[2], rgb[3]].every((n) => parseInt(n, 10) <= 255);
+    return /^#[0-9a-fA-F]{6}$/.test(t);
+  }
+
+  // 颜色代码 → CSS 颜色（非法回落默认红色）
+  function avatarColorToCss(v) {
+    if (typeof v !== 'string') return AVATAR_PRESET_COLORS[0].value;
+    const t = v.trim();
+    const preset = AVATAR_PRESET_COLORS.find((c) => c.name === t);
+    if (preset) return preset.value;
+    const rgb = /^(\d{3}),(\d{3}),(\d{3})$/.exec(t);
+    if (rgb && [rgb[1], rgb[2], rgb[3]].every((n) => parseInt(n, 10) <= 255)) {
+      // R,G,B 三通道各 3 位十进制 → 还原成 CSS rgb()
+      return 'rgb(' + [rgb[1], rgb[2], rgb[3]].map((n) => parseInt(n, 10)).join(',') + ')';
+    }
+    if (/^#[0-9a-fA-F]{6}$/.test(t)) return t.toLowerCase();
+    return AVATAR_PRESET_COLORS[0].value;
+  }
+
   function normAccount(raw, fallbackName) {
     const a = {
       username: String((raw && raw.username) || ''),
       account: String((raw && raw.account) || ''),
       passSalt: String((raw && raw.passSalt) || randomSaltHex()),
       passHash: String((raw && raw.passHash) || ''),
+      secQuestion: String((raw && raw.secQuestion) || ''),
+      secSalt: String((raw && raw.secSalt) || ''),
+      secHash: String((raw && raw.secHash) || ''),
+      avatarLetter: normalizeAvatarLetter(raw && raw.avatarLetter),
+      avatarColor: String((raw && raw.avatarColor) || AVATAR_DEFAULT_COLOR),
       avatar: (raw && raw.avatar) || '',
       signature: (raw && raw.signature) || '',
       perms: Object.assign(freshPerms(), (raw && raw.perms) || {}),
@@ -173,12 +232,13 @@
     return sha256hex(saltHex + ':' + password);
   }
 
+  // 创建校验（§1.2）：密码不限字符（可含中文、空格、符号；指纹走 UTF-8 编码）
   function validateCreate(username, account, password) {
     if (!String(username).trim()) return '请输入用户名';
-    if (!ACCOUNT_RE.test(account)) return '账号只能用小写字母和数字（3-20 位），不能含特殊符号或中文';
+    const acc = String(account).trim().toLowerCase();
+    if (!ACCOUNT_RE.test(acc)) return '账号只能用小写字母和数字（3-20 位），不能含特殊符号或中文';
     if (!password) return '请输入密码';
-    if (/[一-鿿]/u.test(password)) return '密码不能包含中文';
-    if (state.accounts.some((a) => a.account === account)) return '账号已存在';
+    if (state.accounts.some((a) => a.account === acc)) return '账号已存在';
     return '';
   }
 
@@ -277,7 +337,7 @@
   function createAccount({ username, account, password }) {
     const err = validateCreate(username, account, password);
     if (err) return { ok: false, err };
-    const a = normAccount({ username: String(username).trim(), account });
+    const a = normAccount({ username: String(username).trim(), account: String(account).trim().toLowerCase() });
     a.passHash = fingerprint(a.passSalt, password);
     state.accounts.push(a);
     state.current = a;
@@ -288,6 +348,7 @@
   function login(accountName, password, remember) {
     const a = state.accounts.find((x) => x.account === String(accountName).trim());
     if (!a) return { ok: false, err: '账号不存在' };
+    if (!a.passHash) return { ok: false, err: '该账号未设置密码，无法登录' };
     if (fingerprint(a.passSalt, password) !== a.passHash) return { ok: false, err: '密码不正确' };
     state.current = a;
     _settings = saveSettingsRaw({ remembered: remember ? a.account : null }, true);
@@ -329,6 +390,34 @@
     return { ok: true, loggedOut: wasCurrent, remain: state.accounts.length };
   }
 
+  // ═══════════════ 密保问题与账号找回（§1.5） ═══════════════
+
+  /** 设置/修改密保问题（问题明文、答案独立盐指纹；首启必设，账号管理可改） */
+  function setSecurityQuestion(question, answer) {
+    const a = state.current;
+    if (!a) return { ok: false, err: '未登录' };
+    if (!String(question).trim()) return { ok: false, err: '请输入密保问题' };
+    if (!answer) return { ok: false, err: '请输入密保答案' };
+    a.secQuestion = String(question).trim();
+    a.secSalt = randomSaltHex();
+    a.secHash = fingerprint(a.secSalt, answer);
+    persist();
+    return { ok: true };
+  }
+
+  /** 账号找回：核对密保答案 → 重置密码（只改密码，不动账号/用户名/密保） */
+  function resetPasswordViaSecurity(accountName, answer, newPassword) {
+    const a = state.accounts.find((x) => x.account === String(accountName).trim());
+    if (!a) return { ok: false, err: '账号不存在' };
+    if (!a.secHash) return { ok: false, err: '该账号未设置密保问题' };
+    if (fingerprint(a.secSalt, answer) !== a.secHash) return { ok: false, err: '密保答案不正确' };
+    if (!newPassword) return { ok: false, err: '请输入新密码' };
+    a.passSalt = randomSaltHex();
+    a.passHash = fingerprint(a.passSalt, newPassword);
+    persist();
+    return { ok: true };
+  }
+
   async function activate(level, code) {
     // 拉取 passwords.mcx（优先缓存）→ 按 name 取当期 PWS1 密码 → 比对输入
     const r = await fetchRemote();
@@ -360,14 +449,17 @@
 
   const $ = (id) => document.getElementById(id);
 
-  // 整屏登录页：品牌副标题随面板切（★12-09）
+  // 整屏登录页：品牌副标题随面板切（★12-09；v1.2.1 加密保/忘记密码面板）
+  const PANELS = ['auth-create', 'auth-security', 'auth-login', 'auth-forgot', 'auth-perms'];
   const PANEL_SUB = {
     'auth-create': '创建新账号',
+    'auth-security': '设置密保问题（用于账号找回）',
     'auth-login': '登录你的账号',
+    'auth-forgot': '忘记密码（经密保找回）',
     'auth-perms': '请激活此版本对应的权限',
   };
   function showPanel(name) {
-    ['auth-create', 'auth-login', 'auth-perms'].forEach((p) => {
+    PANELS.forEach((p) => {
       const el = $(p);
       if (el) el.hidden = p !== name;
     });
@@ -519,26 +611,48 @@
     if (window.XVSettings && typeof window.XVSettings.refreshUser === 'function') window.XVSettings.refreshUser();
   }
 
-  // 首启引导：无账号 → 创建 →（alpha/beta 版）激活步骤 → 完成
-  function startOnboarding() {
+  // 首启引导（§2.2）：无账号 → 创建 → 密保问题（必设）→（alpha/beta 版）激活步骤 → 完成
+  // 从登录页「创建新账号」也走同一流程（已有账号时可返回登录）
+  function startCreateFlow() {
     openAuth();
     showPanel('auth-create');
     authError('auth-create', '');
-    const next = $('auth-create-next');
     const needActivate = !!(window.XVAuthChannel && window.XVAuthChannel.needActivate);
-    next.textContent = needActivate ? '下一步' : '完成';
-    next.onclick = async (e) => {
-      const r = createAccount({
-        username: $('auth-username').value,
-        account: $('auth-account').value.trim().toLowerCase(),
-        password: $('auth-password').value,
-      });
-      if (!r.ok) { authError('auth-create', r.err); return; }
+    $('auth-username').value = '';
+    $('auth-account').value = '';
+    $('auth-password').value = '';
+    $('auth-create-next').textContent = '下一步';
+    const back = $('auth-create-back');
+    if (back) back.hidden = !state.accounts.some((a) => a.passHash);
+    let pending = null;
+
+    $('auth-create-next').onclick = () => {
+      const username = $('auth-username').value;
+      const account = $('auth-account').value.trim().toLowerCase();
+      const password = $('auth-password').value;
+      const err = validateCreate(username, account, password);
+      if (err) { authError('auth-create', err); return; }
+      pending = { username, account, password };
+      showPanel('auth-security');
+      authError('auth-security', '');
+      $('auth-sec-question').value = '';
+      $('auth-sec-answer').value = '';
+      $('auth-security-next').textContent = needActivate ? '下一步' : '完成';
+    };
+    $('auth-security-next').onclick = async () => {
+      if (!pending) { showPanel('auth-create'); return; }
+      const q = $('auth-sec-question').value;
+      const answer = $('auth-sec-answer').value;
+      if (!String(q).trim()) { authError('auth-security', '请输入密保问题'); return; }
+      if (!answer) { authError('auth-security', '请输入密保答案'); return; }
+      const r = createAccount(pending);
+      if (!r.ok) { showPanel('auth-create'); authError('auth-create', r.err); return; }
+      setSecurityQuestion(q, answer);
+      pending = null;
       if (needActivate) {
         showPanel('auth-perms');
         await renderPermStep();
-        const pnext = $('auth-perms-next');
-        pnext.onclick = async () => {
+        $('auth-perms-next').onclick = async () => {
           if (!permStepPass()) return;
           // ★12-10 修 VIP 误自动激活：首启建号/激活完成不再自动 matchVip 提权，VIP 仅由用户主动「核对/申请」授予
           closeAuth();
@@ -550,9 +664,11 @@
         refreshAccountUI();
       }
     };
+    $('auth-sec-answer').onkeydown = (e) => { if (e.key === 'Enter') $('auth-security-next').click(); };
+    $('auth-create-back').onclick = () => { startLogin(); };
   }
 
-  // 登录页：多账号 + 记住账号（预填 remembered；未记住才手填账号）
+  // 登录页：多账号 + 记住账号（预填 remembered；未记住才手填账号）+ 忘记密码（密保找回）
   function startLogin() {
     openAuth();
     showPanel('auth-login');
@@ -565,6 +681,7 @@
     if (!pre && _settings && _settings.lastLogin) pre = _settings.lastLogin;
     if (!pre && state.accounts.length === 1) pre = state.accounts[0].account;
     $('auth-login-account').value = pre;
+    $('auth-login-password').value = '';
     $('auth-remember').checked = !!pre;
     authError('auth-login', '');
     const doLogin = () => {
@@ -576,7 +693,47 @@
     };
     $('auth-login-btn').onclick = doLogin;
     $('auth-login-password').onkeydown = (e) => { if (e.key === 'Enter') doLogin(); };
+
+    // 忘记密码（§1.5）：输入账号 → 展示该账号的密保问题 → 输入答案 → 重置密码
+    const showQuestion = () => {
+      const name = $('auth-forgot-account').value.trim().toLowerCase();
+      const q = $('auth-forgot-question');
+      if (!q) return;
+      if (!name) { q.textContent = ''; q.hidden = true; return; }
+      const a = state.accounts.find((x) => x.account === name);
+      if (!a) { q.textContent = '账号不存在'; q.hidden = false; return; }
+      if (!a.secHash) { q.textContent = '该账号未设置密保问题'; q.hidden = false; return; }
+      q.textContent = '密保问题：' + a.secQuestion;
+      q.hidden = false;
+    };
+    const forgotBtn = $('auth-forgot-btn');
+    if (forgotBtn) forgotBtn.onclick = () => {
+      showPanel('auth-forgot');
+      authError('auth-forgot', '');
+      $('auth-forgot-account').value = $('auth-login-account').value.trim();
+      $('auth-forgot-answer').value = '';
+      $('auth-forgot-new').value = '';
+      showQuestion();
+    };
+    $('auth-forgot-account').oninput = showQuestion;
+    $('auth-forgot-back').onclick = () => { showPanel('auth-login'); authError('auth-login', ''); };
+    const doForgot = () => {
+      const acc = $('auth-forgot-account').value.trim().toLowerCase();
+      const r = resetPasswordViaSecurity(acc, $('auth-forgot-answer').value, $('auth-forgot-new').value);
+      if (!r.ok) { authError('auth-forgot', r.err); return; }
+      showPanel('auth-login');
+      authError('auth-login', '');
+      $('auth-login-account').value = acc;
+      $('auth-login-password').value = '';
+      showToast('密码已重置，请用新密码登录', 'success');
+    };
+    $('auth-forgot-submit').onclick = doForgot;
+    $('auth-forgot-new').onkeydown = (e) => { if (e.key === 'Enter') doForgot(); };
+    const createBtn = $('auth-login-create-btn');
+    if (createBtn) createBtn.onclick = () => { startCreateFlow(); };
   }
+
+  function startOnboarding() { startCreateFlow(); }
 
   // 启动入口（renderer.js settings init 后调用）
   async function boot() {
@@ -646,8 +803,23 @@
       const a = state.current;
       if (patch.username !== undefined) a.username = String(patch.username);
       if (patch.signature !== undefined) a.signature = String(patch.signature);
+      if (patch.avatarLetter !== undefined) a.avatarLetter = normalizeAvatarLetter(patch.avatarLetter);
+      if (patch.avatarColor !== undefined) a.avatarColor = String(patch.avatarColor);
       if (patch.avatar !== undefined) a.avatar = String(patch.avatar);
       persist();
+    },
+    // 密保问题（§1.5）：设置/修改 + 账号找回（重置密码）
+    setSecurityQuestion,
+    resetPasswordViaSecurity,
+    // 字母头像（§1.6）：资料页编辑用
+    avatar: {
+      normalizeLetter: normalizeAvatarLetter,
+      isColorValid: isAvatarColorValid,
+      colorToCss: avatarColorToCss,
+      letters: AVATAR_LETTERS,
+      presets: AVATAR_PRESET_COLORS,
+      defaultLetter: AVATAR_DEFAULT_LETTER,
+      defaultColor: AVATAR_DEFAULT_COLOR,
     },
     // 权限节/登录页用：某账号的 permInfo 视图（含过期态）
     permView(level) {

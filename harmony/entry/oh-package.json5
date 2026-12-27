@@ -1,0 +1,10 @@
+{
+  "name": "entry",
+  "version": "1.0.0",
+  "description": "LGVideo 鸿蒙entry 模块",
+  "main": "",
+  "author": "",
+  "license": "",
+  "dependencies": {
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "entrypc",
+  "version": "1.0.0",
+  "description": "LGVideo 鸿蒙entry-pc 模块",
+  "main": "",
+  "author": "",
+  "license": "",
+  "dependencies": {
+  }
+}

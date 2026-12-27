@@ -2511,6 +2511,101 @@ input[type="color"] {
     font-size: 13px;
 }
 
+/* v1.2.1 账号规范：密保/找回面板 + 次级入口按钮 */
+.auth-panel-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--on-surface);
+}
+
+.auth-panel-tip {
+    font-size: 12px;
+    color: var(--on-surface-variant);
+    line-height: 1.6;
+    margin: 0;
+}
+
+.auth-question {
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: var(--shape-md);
+    background: var(--secondary-container);
+    color: var(--on-secondary-container);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.auth-link-btn {
+    margin-top: 2px;
+    width: 100%;
+    padding: 8px;
+    font-size: 13px;
+    color: var(--on-surface-variant);
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    border-radius: var(--shape-full);
+}
+
+.auth-link-btn:hover {
+    color: var(--primary);
+}
+
+/* v1.2.1 资料页：字母头像编辑（字母 / 预设色 / 自定义颜色） */
+.user-edit-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.avatar-letter-row,
+.avatar-color-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+.avatar-letter-row .field-label,
+.avatar-color-row .field-label {
+    margin: 0;
+}
+
+.avatar-letter-input {
+    width: 72px;
+    text-align: center;
+    text-transform: uppercase;
+    font-weight: 700;
+    font-size: 18px;
+}
+
+.avatar-preset-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+.avatar-color-dot {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--outline-variant);
+    cursor: pointer;
+    box-shadow: none;
+    transition: transform var(--dur-short) var(--ease-emphasized);
+}
+
+.avatar-color-dot.active {
+    border: 2px solid var(--primary);
+    transform: scale(1.08);
+}
+
 .auth-submit {
     margin-top: 8px;
     width: 100%;

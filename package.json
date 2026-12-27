@@ -1,6 +1,6 @@
 {
   "name": "lg-video",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "LG Video 构建壳（desktop/ 目录为桌面端打包源，android/ 为安卓端工程）",
   "main": "desktop/main.js",

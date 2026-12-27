@@ -31,12 +31,15 @@
 
   // ---------- 本地用户（★12-07 账号系统：资料字段落在当前账号上，经 XVAuth 读写） ----------
   // 旧 localUser 由 auth.js 迁移（首账号承接 username/avatar/signature）；此处兼容未登录态占位
+  // v1.2.1（规范 §1.6）：头像 = 字母 + 颜色（默认红 A）；桌面端仍可上传图片头像，图片优先显示
   function currentProfile() {
     const a = (window.XVAuth && window.XVAuth.current()) || null;
     if (a) {
       return {
         username: a.username || 'admin',
         avatar: a.avatar || '',
+        avatarLetter: a.avatarLetter || 'A',
+        avatarColor: a.avatarColor || '红',
         signature: a.signature || '',
       };
     }
@@ -45,54 +48,126 @@
     return {
       username: (u && u.username) || 'admin',
       avatar: (u && u.avatar) || '',
+      avatarLetter: (u && u.avatarLetter) || 'A',
+      avatarColor: (u && u.avatarColor) || '红',
       signature: (u && u.signature) || '',
     };
   }
 
+  // 字母头像绘制（§1.6）：有图片 → 图片铺满；无图片 → 彩色底 + 一个字母（默认红 A）
+  function paintAvatar(el, p) {
+    if (!el || !window.XVAuth) return;
+    const A = window.XVAuth.avatar;
+    if (p.avatar) {
+      el.classList.remove('placeholder');
+      el.style.background = 'transparent';
+      el.style.backgroundImage = `url(${p.avatar})`;
+      el.style.backgroundSize = 'cover';
+      el.style.backgroundPosition = 'center';
+      el.textContent = '';
+      return;
+    }
+    el.classList.add('placeholder');
+    el.style.backgroundImage = 'none';
+    el.style.background = A.colorToCss(p.avatarColor || A.defaultColor);
+    el.style.color = '#ffffff';
+    el.textContent = A.normalizeLetter(p.avatarLetter || A.defaultLetter);
+  }
+
   function renderUserCard() {
     const u = currentProfile();
-    const avatarEl = $('user-avatar');
-    avatarEl.classList.toggle('placeholder', !u.avatar);
-    avatarEl.style.backgroundImage = u.avatar ? `url(${u.avatar})` : 'none';
-    avatarEl.style.backgroundSize = 'cover';
-    avatarEl.textContent = u.avatar ? '' : (u.username || 'L').slice(0, 1).toUpperCase();
+    paintAvatar($('user-avatar'), u);
     $('user-name').textContent = u.username;
     // 状态位 = 签名或引导文案；权限徽章（Root/SVIP/MAX/单权限）由 XVAuth 渲染多徽章行
     $('user-status').textContent = u.signature || '点击编辑个人资料';
     if (window.XVAuth) window.XVAuth.renderBadges($('user-perm-badges'));
   }
 
+  // 资料页草稿：图片头像（桌面端）pendingAvatar = null 未改 / 字符串新图 / '' 清除
+  let profileDraft = null; // 进入资料页时的快照（撤回基准）
+  let pendingAvatar = null;
+  function draftAvatar() {
+    if (pendingAvatar !== null) return pendingAvatar;
+    return profileDraft ? profileDraft.avatar : '';
+  }
+
+  function renderPresetColors(selected) {
+    const row = $('user-avatar-presets');
+    if (!row || !window.XVAuth) return;
+    const A = window.XVAuth.avatar;
+    row.innerHTML = '';
+    const label = document.createElement('span');
+    label.className = 'about-text small';
+    label.textContent = '预设色';
+    row.appendChild(label);
+    for (const c of A.presets) {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'avatar-color-dot' + (c.name === selected ? ' active' : '');
+      dot.title = c.name;
+      dot.style.background = c.value;
+      dot.addEventListener('click', () => {
+        $('user-avatar-color').value = c.name;
+        refreshAvatarPreview();
+      });
+      row.appendChild(dot);
+    }
+  }
+
+  function updateColorHint() {
+    if (!window.XVAuth) return;
+    const A = window.XVAuth.avatar;
+    const v = $('user-avatar-color').value.trim();
+    const hint = $('user-avatar-color-hint');
+    if (!v) { hint.textContent = ''; return; }
+    if (A.isColorValid(v)) {
+      hint.textContent = '';
+    } else {
+      hint.textContent = '颜色格式：预设名 / R,G,B（各 3 位 000-255）/ #RRGGBB';
+      hint.style.color = 'var(--error)';
+    }
+  }
+
+  function refreshAvatarPreview() {
+    if (!window.XVAuth) return;
+    const p = {
+      avatar: draftAvatar(),
+      avatarLetter: $('user-avatar-letter').value,
+      avatarColor: $('user-avatar-color').value,
+    };
+    paintAvatar($('user-avatar-edit'), p);
+    renderPresetColors($('user-avatar-color').value.trim());
+    updateColorHint();
+    $('user-avatar-remove').hidden = !draftAvatar();
+  }
+
   function fillUserForm() {
     const u = currentProfile();
-    $('user-avatar-edit').classList.toggle('placeholder', !u.avatar);
-    $('user-avatar-edit').style.backgroundImage = u.avatar ? `url(${u.avatar})` : 'none';
-    $('user-avatar-edit').style.backgroundSize = 'cover';
-    $('user-avatar-edit').textContent = u.avatar ? '' : (u.username || 'L').slice(0, 1).toUpperCase();
+    paintAvatar($('user-avatar-edit'), u);
     $('user-username').value = u.username;
     $('user-signature').value = u.signature;
-    // ★12-09 二次拍板：账号名归属「账号管理」子页，资料页不再显示（原 #user-account-name 已删，
-    // 未同步会在此抛 null.textContent，并中断后续账号列表渲染）
-    $('avatar-hint').textContent = IS_ANDROID ? '当前平台不支持头像自传' : '';
-    $('user-avatar-btn').hidden = IS_ANDROID;
+    $('user-avatar-letter').value = u.avatarLetter || 'A';
+    $('user-avatar-color').value = u.avatarColor || '红';
+    renderPresetColors(u.avatarColor || '红');
+    updateColorHint();
+    // 图片头像：桌面端可上传；Android/鸿蒙无原生图片选择 → 隐藏整行，只用字母头像
+    const canPick = typeof window.voidAPI.pickAvatar === 'function';
+    $('avatar-image-row').hidden = !canPick;
+    $('avatar-hint').textContent = canPick ? '' : '当前平台不支持图片头像，使用字母头像';
+    $('user-avatar-remove').hidden = !u.avatar;
   }
 
-  // ★12-09 三次轮：资料页「撤回/保存」两按钮所需的状态
-  let profileDraft = null; // 进入资料页时的快照（撤回基准）
-  let pendingAvatar = '';  // 本次会话选中的新头像，待「保存」才落盘
-
+  // ★12-09 三次轮：资料页「撤回/保存」两按钮所需的状态（profileDraft/pendingAvatar 见上）
   function snapshotProfile() {
     const u = currentProfile();
-    profileDraft = { username: u.username, signature: u.signature, avatar: u.avatar };
-    pendingAvatar = '';
-  }
-
-  // 仅更新资料页头像预览（不落盘；fillUserForm 会从已保存数据重设）
-  function previewAvatar(url) {
-    const ae = $('user-avatar-edit');
-    ae.classList.toggle('placeholder', !url);
-    ae.style.backgroundImage = url ? `url(${url})` : 'none';
-    ae.style.backgroundSize = 'cover';
-    ae.textContent = '';
+    profileDraft = {
+      username: u.username,
+      signature: u.signature,
+      avatar: u.avatar,
+      avatarLetter: u.avatarLetter,
+      avatarColor: u.avatarColor,
+    };
+    pendingAvatar = null;
   }
 
   async function compressAvatar(filePath) {
@@ -137,14 +212,27 @@
       }
     };
 
+    // 字母头像编辑：字母 / 颜色改动即时反映到预览（不落盘；「保存」才写回账号）
+    $('user-avatar-letter').addEventListener('input', () => refreshAvatarPreview());
+    $('user-avatar-color').addEventListener('input', () => refreshAvatarPreview());
+
     // ★12-09 三次轮：用户要求「撤回、保存」两个按钮避免误操作。
     // 输入即时反映到界面但不落盘；「保存」才写盘，「撤回」回到进入本页时的快照。
     $('user-save-btn').addEventListener('click', async () => {
+      if (!window.XVAuth) return;
+      const A = window.XVAuth.avatar;
+      const color = $('user-avatar-color').value.trim();
+      if (!A.isColorValid(color) && !draftAvatar()) {
+        showToast('颜色格式：预设名 / R,G,B / #RRGGBB', 'error');
+        return;
+      }
       const patch = {
         username: $('user-username').value.trim() || 'admin',
         signature: $('user-signature').value,
+        avatarLetter: A.normalizeLetter($('user-avatar-letter').value),
+        avatarColor: A.isColorValid(color) ? color : A.defaultColor,
       };
-      if (pendingAvatar) patch.avatar = pendingAvatar;
+      if (pendingAvatar !== null) patch.avatar = pendingAvatar;
       await saveUser(patch);
       snapshotProfile();
       fillUserForm();
@@ -154,19 +242,27 @@
     $('user-revert-btn').addEventListener('click', () => {
       $('user-username').value = profileDraft ? profileDraft.username : '';
       $('user-signature').value = profileDraft ? profileDraft.signature : '';
-      pendingAvatar = '';
+      $('user-avatar-letter').value = profileDraft ? profileDraft.avatarLetter : 'A';
+      $('user-avatar-color').value = profileDraft ? profileDraft.avatarColor : '红';
+      pendingAvatar = null;
       fillUserForm();
       showToast('已撤回修改', 'info');
     });
 
     $('user-avatar-btn').addEventListener('click', async () => {
+      if (typeof window.voidAPI.pickAvatar !== 'function') return;
       const filePath = await window.voidAPI.pickAvatar();
       if (!filePath) return;
       const dataURL = await compressAvatar(filePath);
       if (!dataURL) { showToast('头像读取失败', 'error'); return; }
       pendingAvatar = dataURL; // 只改预览，等「保存」才落盘
-      previewAvatar(dataURL);
+      refreshAvatarPreview();
       showToast('已选择头像，点「保存」生效', 'info');
+    });
+    $('user-avatar-remove').addEventListener('click', () => {
+      pendingAvatar = '';
+      refreshAvatarPreview();
+      showToast('已移除图片头像，点「保存」生效', 'info');
     });
   }
 
@@ -618,13 +714,14 @@
       $('settings-main').hidden = true;
       $('accounts-page').hidden = false;
       renderAccountList();
+      if (window.__lgvFillSecModify) window.__lgvFillSecModify();
     });
     $('accounts-page-back').addEventListener('click', () => {
       $('accounts-page').hidden = true;
       $('settings-main').hidden = false;
       if (window.__lgvRenderPerms) window.__lgvRenderPerms();
     });
-    // 新建账号 inline 表单
+    // 新建账号 inline 表单（v1.2.1：密保问题必设，用于账号找回）
     const form = $('newacc-form');
     $('account-add-btn').addEventListener('click', () => {
       form.hidden = !form.hidden;
@@ -632,27 +729,77 @@
         $('na-username').value = '';
         $('na-account').value = '';
         $('na-password').value = '';
+        $('na-sec-question').value = '';
+        $('na-sec-answer').value = '';
         $('na-error').hidden = true;
       }
     });
     $('na-cancel').addEventListener('click', () => { form.hidden = true; });
     $('na-save').addEventListener('click', () => {
+      const naErr = (msg) => { $('na-error').textContent = msg; $('na-error').hidden = false; };
+      const q = $('na-sec-question').value;
+      const answer = $('na-sec-answer').value;
+      if (!String(q).trim()) { naErr('请输入密保问题'); return; }
+      if (!answer) { naErr('请输入密保答案'); return; }
       const r = window.XVAuth.createAccount({
         username: $('na-username').value,
         account: $('na-account').value.trim().toLowerCase(),
         password: $('na-password').value,
       });
-      if (!r.ok) {
-        $('na-error').textContent = r.err;
-        $('na-error').hidden = false;
-        return;
-      }
+      if (!r.ok) { naErr(r.err); return; }
+      window.XVAuth.setSecurityQuestion(q, answer);
       form.hidden = true;
       fillUserForm();
       renderUserCard();
       renderAccountList();
       if (window.__lgvRenderPerms) window.__lgvRenderPerms();
       showToast('已创建并登入 ' + r.account.account, 'success');
+    });
+
+    // 修改密保问题（§1.5/§8.8：当前登录账号，问题与答案一并更新）
+    const fillSecModify = () => {
+      const cur = window.XVAuth.current();
+      $('sec-mod-question').value = cur && cur.secQuestion ? cur.secQuestion : '';
+      $('sec-mod-answer').value = '';
+      $('sec-mod-error').hidden = true;
+    };
+    window.__lgvFillSecModify = fillSecModify;
+    $('sec-mod-save').addEventListener('click', () => {
+      const r = window.XVAuth.setSecurityQuestion($('sec-mod-question').value, $('sec-mod-answer').value);
+      if (!r.ok) {
+        $('sec-mod-error').textContent = r.err;
+        $('sec-mod-error').hidden = false;
+        return;
+      }
+      $('sec-mod-error').hidden = true;
+      $('sec-mod-answer').value = '';
+      showToast('密保问题已更新', 'success');
+    });
+
+    // 账号找回（§1.5/§8.8：经密保重置密码；输入账号后展示该账号的密保问题）
+    const showRecQuestion = () => {
+      const name = $('rec-account').value.trim().toLowerCase();
+      const q = $('rec-question');
+      if (!name) { q.hidden = true; return; }
+      const a = window.XVAuth.accountList().find((x) => x.account === name);
+      if (!a) { q.textContent = '账号不存在'; q.hidden = false; return; }
+      if (!a.secHash) { q.textContent = '该账号未设置密保问题'; q.hidden = false; return; }
+      q.textContent = '密保问题：' + a.secQuestion;
+      q.hidden = false;
+    };
+    $('rec-account').addEventListener('input', showRecQuestion);
+    $('rec-submit').addEventListener('click', () => {
+      const r = window.XVAuth.resetPasswordViaSecurity(
+        $('rec-account').value, $('rec-answer').value, $('rec-new').value);
+      if (!r.ok) {
+        $('rec-error').textContent = r.err;
+        $('rec-error').hidden = false;
+        return;
+      }
+      $('rec-error').hidden = true;
+      $('rec-answer').value = '';
+      $('rec-new').value = '';
+      showToast('密码已重置', 'success');
     });
     // 确认弹窗
     $('acf-cancel').addEventListener('click', closeAccountConfirm);
@@ -697,7 +844,10 @@
       renderUserCard();
       if (!$('user-page').hidden) fillUserForm();
       const ap = $('accounts-page');
-      if (ap && !ap.hidden) renderAccountList();
+      if (ap && !ap.hidden) {
+        renderAccountList();
+        if (window.__lgvFillSecModify) window.__lgvFillSecModify();
+      }
       if (window.__lgvRenderPerms) window.__lgvRenderPerms();
     },
     async init() {

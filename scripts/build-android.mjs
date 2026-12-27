@@ -72,14 +72,11 @@ if (!existsSync(localProps)) {
 }
 
 // 5. gradle assembleRelease（同一份代码出多个版本号的 APK——
-//    正式 v1.2.0/10200 + 内测 v1.2.0-Alpha.3/10203（★12-07 账号系统+权限体系进 Alpha 线）
-//    + 公测 v1.2.0-Beta.1/10204（★12-10 公测线；渠道含 -Beta → beta，首启强制激活））
+//    正式 v1.2.1/10210（★12-27 账号系统按 Account-Offline 规范补齐））
 const gradleBat = process.env.GRADLE_BAT ?? 'D:\\gradle\\gradle-8.13\\bin\\gradle.bat'
 if (!existsSync(gradleBat)) fail(`未找到 gradle.bat：${gradleBat}`)
 const variants = [
-  { name: '1.2.0', code: '10200', file: 'LGVideo_v1.2.0_android.apk' },
-  { name: '1.2.0-Alpha.3', code: '10203', file: 'LGVideo_v1.2.0-Alpha.3_android.apk' },
-  { name: '1.2.0-Beta.1', code: '10204', file: 'LGVideo_v1.2.0-Beta.1_android.apk' },
+  { name: '1.2.1', code: '10210', file: 'LGVideo_v1.2.1_android.apk' },
 ]
 const outputs = join(androidDir, 'app', 'build', 'outputs', 'apk', 'release')
 mkdirSync(outDir, { recursive: true })

@@ -1,0 +1,43 @@
+# macOS 桌面产物（dmg，x64 + arm64）：push main 触发，产物挂 Actions artifact；
+# 本机（Windows）只出 Windows/Linux/Android/鸿蒙，macOS 由本工作流构建后拉回归位。
+# 未签名（ad-hoc codesign，不走公证），README 附首次打开绕过说明。
+name: Desktop Build (macOS)
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    name: macOS (dmg, x64 + arm64)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      # 双架构各出 .app 目录（electron-builder 打 dmg 无法插入签名步骤，
+      # 故拆为 dir 构建 → ad-hoc codesign → hdiutil 打 dmg 三步）
+      - run: npx electron-builder --config electron-builder.yml --mac --dir --arm64 --publish never
+      - run: npx electron-builder --config electron-builder.yml --mac --dir --x64 --publish never
+      - name: Ad-hoc 签名（Apple Silicon 防"已损坏"；无需开发者账号）
+        run: |
+          codesign --force --deep --sign - "release/mac-arm64/LGVideo.app"
+          codesign --force --deep --sign - "release/mac/LGVideo.app"
+          codesign --verify --deep "release/mac-arm64/LGVideo.app"
+          codesign --verify --deep "release/mac/LGVideo.app"
+      - name: 打 dmg
+        run: |
+          hdiutil create -volname "LGVideo" -srcfolder "release/mac-arm64/LGVideo.app" -format UDZO -ov "release/LGVideo-arm64.dmg"
+          hdiutil create -volname "LGVideo" -srcfolder "release/mac/LGVideo.app" -format UDZO -ov "release/LGVideo-x64.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-packages
+          path: release/*.dmg
+          if-no-files-found: error

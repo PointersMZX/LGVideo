@@ -295,7 +295,7 @@
                         <h2 class="card-title">关于 LG Video</h2>
                         <div class="card-body">
                             <div class="info-row"><span class="info-label">应用版本</span><span
-                                    id="about-version">v1.2.0</span></div>
+                                    id="about-version">v1.2.1</span></div>
                             <div class="about-text small">本软件完全免费、纯净无广告，供学习与研究使用。</div>
                             <div class="about-text small">
                                 最新版下载地址：
@@ -488,14 +488,18 @@
                                 <span class="info-label">新建账号</span>
                                 <button id="account-add-btn" class="secondary-button small">创建新账号</button>
                             </div>
-                            <!-- 创建新账号（inline；创建后以新账号登入） -->
+                            <!-- 创建新账号（inline；创建后以新账号登入；密保问题必设，用于账号找回） -->
                             <div id="newacc-form" class="newacc-form" hidden>
                                 <label class="field-label">用户名</label>
                                 <input type="text" id="na-username" class="field-input" placeholder="用户名（不限）" maxlength="20">
                                 <label class="field-label">账号</label>
                                 <input type="text" id="na-account" class="field-input" placeholder="小写字母和数字（3-20 位）" maxlength="20">
                                 <label class="field-label">密码</label>
-                                <input type="password" id="na-password" class="field-input" placeholder="密码（不能含中文）" maxlength="64">
+                                <input type="password" id="na-password" class="field-input" placeholder="密码" maxlength="64">
+                                <label class="field-label">密保问题</label>
+                                <input type="text" id="na-sec-question" class="field-input" placeholder="密保问题（自由文本）" maxlength="60">
+                                <label class="field-label">密保答案</label>
+                                <input type="password" id="na-sec-answer" class="field-input" placeholder="密保答案" maxlength="64">
                                 <p id="na-error" class="auth-error" hidden></p>
                                 <div class="lib-editor-actions">
                                     <button id="na-cancel" class="secondary-button">取消</button>
@@ -504,6 +508,43 @@
                             </div>
                             <div id="account-list" class="account-list"></div>
                             <div class="about-text small">账号数据保存在本机。切换账号需输入该账号密码；删除账号须同时核对账号与密码，删除当前登录账号会一并退出登录。</div>
+                        </div>
+                    </section>
+                    <!-- 修改密保问题（§1.5/§8.8：问题与答案一并更新，答案不落明文） -->
+                    <section class="settings-card glass-card" id="card-sec-modify">
+                        <div class="card-body">
+                            <div class="info-row">
+                                <span class="info-label">修改密保问题</span>
+                            </div>
+                            <label class="field-label">密保问题</label>
+                            <input type="text" id="sec-mod-question" class="field-input" placeholder="新的密保问题" maxlength="60">
+                            <label class="field-label">密保答案</label>
+                            <input type="password" id="sec-mod-answer" class="field-input" placeholder="新的密保答案" maxlength="64">
+                            <p id="sec-mod-error" class="auth-error" hidden></p>
+                            <div class="lib-editor-actions">
+                                <button id="sec-mod-save" class="action-button compact small">保存密保</button>
+                            </div>
+                            <div class="about-text small">修改的是当前登录账号的密保问题与答案，二者一并更新。</div>
+                        </div>
+                    </section>
+                    <!-- 账号找回（§1.5/§8.8：经密保重置密码） -->
+                    <section class="settings-card glass-card" id="card-account-recover">
+                        <div class="card-body">
+                            <div class="info-row">
+                                <span class="info-label">账号找回（重置密码）</span>
+                            </div>
+                            <label class="field-label">账号</label>
+                            <input type="text" id="rec-account" class="field-input" placeholder="账号" maxlength="20" autocomplete="off">
+                            <p id="rec-question" class="auth-question" hidden></p>
+                            <label class="field-label">密保答案</label>
+                            <input type="password" id="rec-answer" class="field-input" placeholder="密保答案" maxlength="64">
+                            <label class="field-label">新密码</label>
+                            <input type="password" id="rec-new" class="field-input" placeholder="新密码" maxlength="64" autocomplete="new-password">
+                            <p id="rec-error" class="auth-error" hidden></p>
+                            <div class="lib-editor-actions">
+                                <button id="rec-submit" class="action-button compact small">重置密码</button>
+                            </div>
+                            <div class="about-text small">仅重置密码，不改动账号、用户名、密保问题与其他资料。</div>
                         </div>
                     </section>
                 </div>
@@ -548,9 +589,28 @@
                     <section class="settings-card glass-card" id="card-user-edit">
                         <div class="card-body">
                             <div class="user-edit-row">
-                                <span id="user-avatar-edit" class="user-avatar placeholder"></span>
-                                <button id="user-avatar-btn" class="secondary-button small">上传头像</button>
-                                <span class="about-text small" id="avatar-hint"></span>
+                                <span id="user-avatar-edit" class="user-avatar"></span>
+                                <div class="user-edit-info">
+                                    <span class="about-text small">头像预览（图片优先，其次字母 + 颜色）</span>
+                                    <span class="about-text small" id="avatar-hint"></span>
+                                </div>
+                            </div>
+                            <!-- 图片头像（桌面端；Android/鸿蒙隐藏） -->
+                            <div class="user-edit-row" id="avatar-image-row">
+                                <button id="user-avatar-btn" class="secondary-button small" type="button">上传图片头像</button>
+                                <button id="user-avatar-remove" class="secondary-button small" type="button" hidden>移除图片（改用字母头像）</button>
+                            </div>
+                            <!-- 字母头像（§1.6）：字母 + 颜色（预设色 / R,G,B / #RRGGBB），默认红 A -->
+                            <div class="avatar-letter-row">
+                                <label class="field-label" for="user-avatar-letter">字母</label>
+                                <input type="text" id="user-avatar-letter" class="field-input avatar-letter-input" maxlength="1" placeholder="A" autocomplete="off">
+                                <span class="about-text small">A–Z 任选其一</span>
+                            </div>
+                            <div class="avatar-preset-row" id="user-avatar-presets"></div>
+                            <div class="avatar-color-row">
+                                <label class="field-label" for="user-avatar-color">自定义颜色</label>
+                                <input type="text" id="user-avatar-color" class="field-input" placeholder="R,G,B 或 #RRGGBB" maxlength="20" autocomplete="off">
+                                <span id="user-avatar-color-hint" class="about-text small"></span>
                             </div>
                             <label class="field-label">用户名</label>
                             <input type="text" id="user-username" class="field-input" placeholder="用户名" maxlength="20">
@@ -606,16 +666,29 @@
         </div>
 
         <div class="auth-body">
-            <!-- ① 创建账号（首启引导） -->
+            <!-- ① 创建账号（首启引导；「下一步」进入密保问题设置） -->
             <div id="auth-create" class="auth-panel" hidden>
                 <label class="field-label">用户名</label>
                 <input type="text" id="auth-username" class="field-input" placeholder="用户名（不限）" maxlength="20">
                 <label class="field-label">账号</label>
                 <input type="text" id="auth-account" class="field-input" placeholder="小写字母和数字（3-20 位，不含特殊符号和中文）" maxlength="20">
                 <label class="field-label">密码</label>
-                <input type="password" id="auth-password" class="field-input" placeholder="密码（不能含中文）" maxlength="64">
+                <input type="password" id="auth-password" class="field-input" placeholder="密码" maxlength="64">
                 <p id="auth-create-error" class="auth-error" hidden></p>
-                <button id="auth-create-next" class="auth-submit">完成</button>
+                <button id="auth-create-next" class="auth-submit">下一步</button>
+                <button id="auth-create-back" class="auth-link-btn" type="button" hidden>已有账号？去登录</button>
+            </div>
+
+            <!-- ①-b 密保问题设置（§8.3，首启必设，用于账号找回） -->
+            <div id="auth-security" class="auth-panel" hidden>
+                <div class="auth-panel-title">设置密保问题</div>
+                <p class="auth-panel-tip">用于账号找回（重置密码）。请牢记答案，答案不会明文保存。</p>
+                <label class="field-label">密保问题</label>
+                <input type="text" id="auth-sec-question" class="field-input" placeholder="密保问题（自由文本）" maxlength="60">
+                <label class="field-label">密保答案</label>
+                <input type="password" id="auth-sec-answer" class="field-input" placeholder="密保答案" maxlength="64">
+                <p id="auth-security-error" class="auth-error" hidden></p>
+                <button id="auth-security-next" class="auth-submit">完成</button>
             </div>
 
             <!-- ② 登录（退出/切换账号/未记住登录态） -->
@@ -629,6 +702,24 @@
                 </label>
                 <p id="auth-login-error" class="auth-error" hidden></p>
                 <button id="auth-login-btn" class="auth-submit">登录</button>
+                <button id="auth-forgot-btn" class="auth-link-btn" type="button">忘记密码</button>
+                <button id="auth-login-create-btn" class="auth-link-btn" type="button">创建新账号</button>
+            </div>
+
+            <!-- ②-b 忘记密码（§1.5 账号找回：密保验证后重置密码） -->
+            <div id="auth-forgot" class="auth-panel" hidden>
+                <div class="auth-panel-title">忘记密码</div>
+                <p class="auth-panel-tip">输入账号，用密保问题验证后重置密码。</p>
+                <label class="field-label">账号</label>
+                <input type="text" id="auth-forgot-account" class="field-input" placeholder="输入账号" maxlength="20" autocomplete="username">
+                <p id="auth-forgot-question" class="auth-question" hidden></p>
+                <label class="field-label">密保答案</label>
+                <input type="password" id="auth-forgot-answer" class="field-input" placeholder="密保答案" maxlength="64">
+                <label class="field-label">新密码</label>
+                <input type="password" id="auth-forgot-new" class="field-input" placeholder="新密码" maxlength="64" autocomplete="new-password">
+                <p id="auth-forgot-error" class="auth-error" hidden></p>
+                <button id="auth-forgot-submit" class="auth-submit">重置密码</button>
+                <button id="auth-forgot-back" class="auth-link-btn" type="button">返回登录</button>
             </div>
 
             <!-- ③ 激活权限（仅 Alpha/Beta 版首启；四权限从高到低，完成激活后点下一步） -->
@@ -748,6 +839,8 @@
             window.voidAPI && window.voidAPI.showWindow();
         }, 1000);
     </script>
+    <!-- 鸿蒙 ArkWeb 壳桥（仅在壳注入 __lgvHarmony 时接管；桌面/Android 零动作） -->
+    <script src="./assets/js/harmony-bridge.js"></script>
     <script src="./assets/js/platform-bridge.js"></script>
     <script src="./assets/js/toastify.min.js"></script>
     <script src="./assets/js/themes.js"></script>

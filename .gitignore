@@ -11,3 +11,17 @@ android/app/lgvideo-release.keystore
 android/app/build/
 android/build/
 android/capacitor-cordova-android-plugins/build/
+# 鸿蒙壳：构建产物、同步副本与签名材料（不入库）
+.build-tmp-linux/
+harmony/.idea/
+harmony/.hvigor/
+harmony/oh_modules/
+harmony/entry/build/
+harmony/entry/oh_modules/
+harmony/entry-pc/build/
+harmony/entry-pc/oh_modules/
+harmony/entry/src/main/resources/rawfile/
+harmony/entry-pc/src/main/resources/rawfile/
+harmony/.sign/
+harmony/.signing-backup/
+_tmp/

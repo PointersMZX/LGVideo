@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "EntryAbility_desc",
+      "value": "甘露影视 鸿蒙壳"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "甘露影视"
+    },
+    {
+      "name": "module_desc",
+      "value": "entry 模块"
+    }
+  ]
+}

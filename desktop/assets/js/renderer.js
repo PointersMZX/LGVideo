@@ -6,6 +6,10 @@ window.XVApp = {
 };
 
 const IS_ANDROID = document.documentElement.classList.contains('platform-android');
+// v1.2.1 鸿蒙壳：手机/平板带 platform-android（移动布局），鸿蒙 PC 仅 platform-harmony（桌面布局）。
+// 鸿蒙壳无本地目录扫描 → 本地/我的影视两页不适用，页面只留 解析&浏览器/设置。
+const IS_HARMONY = document.documentElement.classList.contains('platform-harmony');
+const IS_COMPACT = IS_ANDROID || IS_HARMONY;
 
 // 导航数据源：桌面侧栏与 Android 底栏同源（对齐 Pointers-BOX 平台分流）
 // ★11-29 Android Alpha 线：完整删除「本地」「我的影视」两页（底栏只留 解析&浏览器/设置）
@@ -35,7 +39,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const $ = (id) => document.getElementById(id);
   // Android Alpha 线：页面只有 解析&浏览器/设置（本地/我的影视隐藏且不可达）
-  const PAGES = IS_ANDROID ? ['browser', 'settings'] : ['browser', 'local', 'library', 'settings'];
+  const PAGES = IS_COMPACT ? ['browser', 'settings'] : ['browser', 'local', 'library', 'settings'];
 
   // ---------- 页面切换 ----------
   function switchPage(page) {
@@ -180,9 +184,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   window.XVSettings.init(s);      // 用户卡片/关于/主题/列表/浏览器/播放器/更新/开发者
   window.BrowserX.init(s);        // 解析&浏览器页（首标签 = 起始页）
-  if (!IS_ANDROID) {
+  if (!IS_COMPACT) {
     window.XVLocal.init(s);         // 本地页（Android Alpha 线已删除，不初始化）
     window.XVLibrary.init();        // 我的影视页（同上）
+  }
+  // 鸿蒙 PC：桌面侧栏隐藏不适用页（本地/我的影视）
+  if (IS_HARMONY) {
+    document.querySelectorAll('#page-nav .nav-item').forEach((n) => {
+      if (!PAGES.includes(n.dataset.page)) n.hidden = true;
+    });
   }
 
   // ---------- 页面进场过渡（M3E shared-axis：新页 translate+fade 250ms emphasized） ----------

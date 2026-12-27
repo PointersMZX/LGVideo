@@ -26,3 +26,6 @@ extraResources:
 
 win:
   icon: build/icon.ico
+
+mac:
+  icon: build/icon.png
