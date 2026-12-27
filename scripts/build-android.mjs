@@ -1,7 +1,8 @@
-// Android APK 本地一键构建（universal 单件，无按架构分包——壳无原生库，WebView 为系统组件）。
+// Android APK 本地一键构建（对齐 Pointers-BOX：5 件 APK = universal + arm64-v8a / armeabi-v7a / x86 / x86_64，
+// 由 android/app/build.gradle 的 splits 分包；壳无原生库，5 件内容一致）。
 // 流程：组装 android-web/ 暂存（desktop 静态前端）→ 彻底清空 assets/public 再复制
 //       （cap copy 只覆盖不清空，旧产物残留会导致 index.html 与 JS 新旧混合 → 404/纯色屏）
-//       → cap copy android → gradle assembleRelease（本地签名）→ 产物改名入仓库根 release/。
+//       → cap copy android → gradle assembleRelease（本地签名）→ 产物改名入 release/v<版本>/。
 // 签名：密钥由本脚本从 release/keystore/lgvideo-release.keystore 拷入 android/app/
 //       （release/ 整体 gitignore，仓库内不落密钥；换 key 会无法覆盖升级）。
 // 环境：JAVA_HOME=D:/java/Java17 + -I mirror-init.gradle（aliyun 镜像绕网络问题，路径必须绝对）。
@@ -15,7 +16,6 @@ const desktopDir = join(root, 'desktop')
 const webStaging = join(root, 'android-web')
 const androidDir = join(root, 'android')
 const assetsPublic = join(androidDir, 'app', 'src', 'main', 'assets', 'public')
-const outDir = join(root, 'release', 'v' + version)
 const mirrorInit = join(androidDir, 'mirror-init.gradle')
 const javaHome = process.env.JAVA_HOME_17 ?? 'D:\\java\\Java17'
 
@@ -26,6 +26,8 @@ function fail(msg) {
 
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 const version = pkg.version
+// 产物目录对齐 Pointers-BOX：release/v<版本>/
+const outDir = join(root, 'release', 'v' + version)
 
 // 1. 组装 android-web 暂存（零构建静态前端：index.html + player-window.html + assets/）
 console.log('[build-android] 组装 android-web 暂存 …')
@@ -58,7 +60,7 @@ console.log('[build-android] cap copy android …')
 execFileSync('npx', ['cap', 'copy', 'android'], { cwd: root, stdio: 'inherit', shell: true })
 
 // 3. 密钥就位（release/keystore → android/app/）
-const keystoreSrc = join(outDir, 'keystore', 'lgvideo-release.keystore')
+const keystoreSrc = join(root, 'release', 'keystore', 'lgvideo-release.keystore')
 if (!existsSync(keystoreSrc)) fail(`未找到正式密钥：${keystoreSrc}`)
 copyFileSync(keystoreSrc, join(androidDir, 'app', 'lgvideo-release.keystore'))
 
@@ -71,16 +73,19 @@ if (!existsSync(localProps)) {
   console.log('[build-android] 已生成 local.properties →', sdkDir)
 }
 
-// 5. gradle assembleRelease（同一份代码出多个版本号的 APK——
-//    正式 v1.2.1/10210（★12-27 账号系统按 Account-Offline 规范补齐））
+// 5. gradle assembleRelease（对齐 Pointers-BOX：5 件 APK = universal + 4 ABI，
+//    splits 配置在 android/app/build.gradle；正式 v1.2.1/10210）
 const gradleBat = process.env.GRADLE_BAT ?? 'D:\\gradle\\gradle-8.13\\bin\\gradle.bat'
 if (!existsSync(gradleBat)) fail(`未找到 gradle.bat：${gradleBat}`)
 const variants = [
-  { name: '1.2.1', code: '10210', file: 'LGVideo_v1.2.1_android.apk' },
+  { name: '1.2.1', code: '10210' },
 ]
+const ABI_VARIANTS = ['universal', 'arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64']
 const outputs = join(androidDir, 'app', 'build', 'outputs', 'apk', 'release')
 mkdirSync(outDir, { recursive: true })
 for (const v of variants) {
+  // 清空旧产物目录（splits 改名后旧 app-release.apk 会残留，干扰 5 件映射）
+  rmSync(outputs, { recursive: true, force: true })
   console.log(`[build-android] gradle assembleRelease（${v.name}/${v.code} + aliyun 镜像）…`)
   execFileSync(`${process.env.SystemRoot ?? 'C:\\Windows'}\\System32\\cmd.exe`,
     ['/c', gradleBat, 'assembleRelease',
@@ -90,9 +95,21 @@ for (const v of variants) {
       env: { ...process.env, JAVA_HOME: javaHome },
       stdio: 'inherit',
     })
-  const apk = readdirSync(outputs).filter((f) => f.endsWith('.apk') && !f.endsWith('.idsig'))[0]
-  if (!apk) fail(`outputs 目录无 APK：${outputs}`)
-  const target = join(outDir, v.file)
-  cpSync(join(outputs, apk), target)
-  console.log('[build-android] 完成 →', target)
+  // 清掉旧的单件命名（v1.2.0 及以前的口径）
+  rmSync(join(outDir, `LGVideo_v${v.name}_android.apk`), { force: true })
+  const apks = readdirSync(outputs).filter((f) => f.endsWith('.apk') && !f.endsWith('.idsig'))
+  if (!apks.length) fail(`outputs 目录无 APK：${outputs}`)
+  let count = 0
+  for (const f of apks) {
+    // gradle splits 产物名：app-arm64-v8a-release.apk / app-universal-release.apk …
+    const m = f.match(/^app-([a-z0-9_-]+)-release\.apk$/)
+    const abi = m ? m[1] : (f === 'app-release.apk' ? 'universal' : '')
+    if (!ABI_VARIANTS.includes(abi)) continue
+    const target = join(outDir, `LGVideo_v${v.name}_${abi}.apk`)
+    cpSync(join(outputs, f), target)
+    count++
+    console.log('[build-android] 完成 →', target)
+  }
+  if (!count) fail('未匹配到任何 APK 产物名（检查 gradle splits 配置）')
+  console.log(`[build-android] 全部完成：${count} 件 APK`)
 }

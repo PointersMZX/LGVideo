@@ -51,7 +51,7 @@ LGVideo/
 | --- | --- | --- |
 | 常规版 | `LGVideo_vX.X.X_x64`（安装目录）/ `LGVideo_vX.X.X_x64_Portable.7z`（便携版） | Win10 / Win11（64 位） |
 | Win7 兼容版 | `LGVideo_vX.X.X_win7`（安装目录）/ `LGVideo_vX.X.X_win7_Portable.7z`（便携版） | Win7（64 位） |
-| Android 版 | `LGVideo_vX.X.X_android.apk` | Android 手机 / 平板 |
+| Android 版 | `LGVideo_vX.X.X_universal.apk`（通用）/ `_arm64-v8a` / `_armeabi-v7a` / `_x86` / `_x86_64`（按 ABI） | Android 手机 / 平板 |
 | Linux 版 | `LGVideo_vX.X.X_linux-x64.tar.xz` | Linux x64（解压后运行 `lgvideo`） |
 | macOS 版 | `LGVideo_vX.X.X_x64.dmg` / `LGVideo_vX.X.X_arm64.dmg` | macOS（Intel / Apple 芯片） |
 | 鸿蒙版 | `LGVideo_vX.X.X_harmony-phone.hap` / `LGVideo_vX.X.X_harmony-pc.hap` | HarmonyOS 5.0 及以上（需开发者签名后侧载） |
