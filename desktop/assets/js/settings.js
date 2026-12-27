@@ -150,8 +150,8 @@
     $('user-avatar-color').value = u.avatarColor || '红';
     renderPresetColors(u.avatarColor || '红');
     updateColorHint();
-    // 图片头像：桌面端可上传；Android/鸿蒙无原生图片选择 → 隐藏整行，只用字母头像
-    const canPick = typeof window.voidAPI.pickAvatar === 'function';
+    // 图片头像：桌面端可上传；Android（桥接方法恒返回空）/鸿蒙（无该方法）→ 隐藏整行，只用字母头像
+    const canPick = typeof window.voidAPI.pickAvatar === 'function' && !IS_ANDROID;
     $('avatar-image-row').hidden = !canPick;
     $('avatar-hint').textContent = canPick ? '' : '当前平台不支持图片头像，使用字母头像';
     $('user-avatar-remove').hidden = !u.avatar;
